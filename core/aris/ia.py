@@ -71,9 +71,18 @@ def preguntar(mensajes, temperatura=0.4, maximo=1500, json_pedido=False, abrir=N
             if e.code == 429 and intento < 2:          # demasiadas peticiones: esperar y reintentar
                 time.sleep(float(e.headers.get("retry-after") or 10))
                 continue
-            if e.code in (401, 403):
-                raise SinIA("Groq no acepta la clave: revísala con «./aris-consola groq».") from None
-            raise SinIA(f"Groq respondió con un error ({e.code}).") from None
+            cuerpo_error = e.read()[:500]
+            try:
+                detalle = json.loads(cuerpo_error).get("error", {}).get("message", "")[:200]
+            except Exception:
+                detalle = cuerpo_error.decode("utf-8", "replace").strip()[:120]
+            if e.code == 401:
+                raise SinIA("Groq dice que la clave no es válida (" + (detalle or "401") + "). Crea otra en "
+                            "console.groq.com/keys y guárdala con «./aris-consola groq».") from None
+            if e.code == 403:
+                raise SinIA("Groq bloqueó la petición (403" + (f": {detalle}" if detalle else "") + "). Suele ser la "
+                            "red o el país desde el que se conecta.") from None
+            raise SinIA(f"Groq respondió con un error ({e.code}){': ' + detalle if detalle else ''}.") from None
         except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError) as e:
             raise SinIA(f"No pude hablar con Groq: {e}") from None
     raise SinIA("Groq está saturada; lo intento más tarde.")
@@ -209,6 +218,7 @@ def probar(nucleo, al_terminar=None, abrir=None, al_avanzar=None):
         return r
     except SinIA as e:
         m.ajustar("usar_ia", previo or "0")
+        log.warning("aprender de la IA: no pude (%s)", e)
         r = {"frases": 0, "aceptada": False, "motivo": str(e)}
         if al_terminar:
             al_terminar(r)

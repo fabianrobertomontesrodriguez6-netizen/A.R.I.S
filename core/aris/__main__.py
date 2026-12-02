@@ -174,9 +174,13 @@ def _config_groq(args):
     from .correo import guardar_secreto
     from . import ia
     print("Crea una clave gratis en https://console.groq.com/keys y pégala aquí (no se verá al escribir).")
-    clave = getpass.getpass("Clave de Groq: ").strip()
+    clave = getpass.getpass("Clave de Groq: ").strip().strip("\"'").strip()
     if not clave:
         print("No guardé nada.")
+        return
+    if not clave.startswith("gsk_") or len(clave) < 40 or any(c.isspace() for c in clave):
+        print(f"Eso no parece una clave de Groq (empiezan por «gsk_» y tienen unos 56 caracteres; la tuya tiene "
+              f"{len(clave)}). Cópiala entera de console.groq.com/keys y vuelve a intentarlo.")
         return
     guardar_secreto(ia.RUTA_CLAVE, {"clave": clave, "modelo": ia.MODELO})
     try:

@@ -58,7 +58,7 @@ _PETICION = re.compile(r"^(?:dime|dame|hazme|haz|pon|ponme|abre|abreme|crea|crea
 
 # Trabajos largos que merece la pena apuntar aunque no cambien nada (si se cortan, quizá quieras retomarlos).
 _LARGAS = {"video_guion", "video_hacer", "entrenarse", "entrenarse_github", "libro_anadir", "importar_guias",
-           "correo_borrar"}
+           "correo_borrar", "entrenarse_ia", "libro_descargar"}
 
 
 def reubicar_ajustes(memoria):
