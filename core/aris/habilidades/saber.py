@@ -102,8 +102,11 @@ def documentarse(ctx, tema=None, intro=None):
     tema = _ART.sub("", _QUITAR.sub("", tema.strip(" ?¿.,")))
     if not tema:
         raise ErrorHabilidad("¿Sobre qué me documento?")
+    from ..internet import ErrorWeb
     try:
         docs = w.documentar(tema)
+    except ErrorWeb as e:
+        raise ErrorHabilidad(f"Tengo internet, pero las fuentes no me respondieron bien ({e}). Prueba en un rato.") from None
     except SinInternet:
         tid = ctx.memoria.tarea_crear("documentarse", {"tema": tema}, f"documentarme sobre «{tema}»")
         ctx.memoria.tarea_cerrar(tid, "fallida", "sin internet: lo busco cuando vuelva la conexión")

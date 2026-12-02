@@ -214,7 +214,7 @@ def documento_resumir(ctx, ruta):
 @habilidad("libro_descargar", "buscar en internet un libro libre (Wikilibros) y aprendérmelo",
            "busca un libro de python", requiere=True)
 def libro_descargar(ctx, tema):
-    from ..internet import SinInternet, aprender
+    from ..internet import ErrorWeb, SinInternet, aprender
     w = getattr(ctx, "internet", None)
     if not w or not ctx.biblioteca:
         raise ErrorHabilidad("Esta ARIS no tiene internet o biblioteca.")
@@ -234,9 +234,13 @@ def libro_descargar(ctx, tema):
                                  f"Me he leído «{d['titulo']}» de Wikilibros ({n} pasajes, licencia CC BY-SA). "
                                  "Ya puedes preguntarme por él."})
             cerrar("hecha", f"{titulo}: {n} pasajes")
-        except SinInternet:
-            ctx.emitir("aviso", {"habilidad": "libro_descargar", "texto": "Ahora no tengo internet para bajar el libro."})
-            cerrar("fallida", "sin internet")
+        except ErrorWeb as e:
+            ctx.emitir("aviso", {"habilidad": "libro_descargar", "texto":
+                                 f"Wikilibros no me dejó bajar el libro ahora: {e}. Tu internet va bien; lo intento más tarde."})
+            cerrar("fallida", str(e))
+        except SinInternet as e:
+            ctx.emitir("aviso", {"habilidad": "libro_descargar", "texto": "Ahora no tengo conexión para bajar el libro."})
+            cerrar("fallida", f"sin conexión: {e}")
         except Exception as e:
             log.exception("fallo al bajar un libro")
             cerrar("fallida", e)

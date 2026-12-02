@@ -76,6 +76,10 @@ class SinInternet(Exception):
     """No hay conexión (o ninguna fuente responde)."""
 
 
+class ErrorWeb(SinInternet):
+    """Hay conexión, pero el servidor respondió con un error (429, 5xx, 403…). No es culpa de tu internet."""
+
+
 def _palabras(texto):
     return [w for w in clave(texto).split() if len(w) >= 3 and w not in _VACIAS]
 
@@ -222,14 +226,24 @@ class Internet:
             return datos
 
     def _leer(self, url):
-        try:
-            return self._abrir(url)
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
-                return None
-            raise SinInternet(str(e)) from None
-        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, OSError) as e:
-            raise SinInternet(str(e)) from None
+        import time
+        sitio = urllib.parse.urlsplit(url).netloc
+        for intento in range(3):
+            try:
+                return self._abrir(url)
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    return None
+                if e.code in (429, 503) and intento < 2:      # el servidor pide calma: esperar y reintentar
+                    espera = min(float(e.headers.get("Retry-After") or 0) or 5 * (intento + 1), 30)
+                    log.info("internet: %s pide esperar (%d); reintento en %.0f s", sitio, e.code, espera)
+                    time.sleep(espera)
+                    continue
+                log.warning("internet: %s respondió %d", sitio, e.code)
+                raise ErrorWeb(f"{sitio} respondió con un error ({e.code})") from None
+            except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, OSError) as e:
+                log.warning("internet: sin conexión con %s (%s)", sitio, e)
+                raise SinInternet(str(e)) from None
 
     def _json(self, url, **params):
         datos = self._leer(url + ("?" + urllib.parse.urlencode(params) if params else ""))
@@ -431,11 +445,11 @@ class Internet:
                 if len(hallados) >= maximo or (len(hallados) == 1 and not es_codigo(pregunta)):
                     break
         if not respondio and fallo:
-            raise SinInternet(str(fallo))
+            raise fallo                 # ErrorWeb (el servidor falló) o SinInternet (no hay conexión), tal cual
         return hallados
 
     # Wikilibros: libros libres en español (CC BY-SA), enteros, capítulo a capítulo
-    def wikilibros(self, tema, max_capitulos=60, pausa=0.3):
+    def wikilibros(self, tema, max_capitulos=60, pausa=1.0):
         """El libro de Wikilibros que mejor trata `tema`, con todos sus capítulos, como un documento; o None."""
         import time
         api = "https://es.wikibooks.org/w/api.php"
@@ -454,7 +468,12 @@ class Internet:
             format="json").get("query", {}).get("allpages", [])]
         bloques = []
         for titulo in paginas[:max_capitulos + 1]:
-            p = self._json(api, action="parse", page=titulo, prop="text", formatversion=2, format="json")
+            try:
+                p = self._json(api, action="parse", page=titulo, prop="text", formatversion=2, format="json")
+            except ErrorWeb:
+                if bloques:
+                    continue                    # un capítulo que falla no tira el libro entero
+                raise
             html_pagina = (p.get("parse") or {}).get("text") or ""
             capitulo = [(t, x) for t, x in bloques_de(html_pagina) if t != "li" or len(x) > 60]
             if sum(len(x) for _, x in capitulo) < 200:      # índices y páginas casi vacías: fuera
