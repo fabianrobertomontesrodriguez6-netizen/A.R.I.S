@@ -262,6 +262,37 @@ def _flojo(tema, c):
     return c.get("cobertura_frase", 1.0) < 0.6 or not any(raiz(w) in texto or w in texto for w in palabras)
 
 
+def singular(termino):
+    """«las listas enlazadas» → «lista enlazada»: reglas del plural en español, palabra por palabra.
+    Deja igual las que no suelen ser plurales (análisis, virus, atlas) y las palabras cortas."""
+    salida = []
+    for w in termino.split():
+        p = plano(w).lower()
+        if len(p) <= 3 or not p.endswith("s") or p.endswith(("is", "us")):
+            salida.append(w)
+        elif p.endswith("ces"):
+            salida.append(w[:-3] + "z")                     # luces → luz
+        elif p.endswith("iones"):
+            salida.append(w[:-5] + "ión")                   # funciones → función
+        elif p.endswith("es") and p[-3] in "rlndjy":
+            salida.append(w[:-2])                           # colores → color, redes → red
+        else:
+            salida.append(w[:-1])                           # tuplas → tupla, clases → clase
+    return " ".join(salida)
+
+
+def _buscar_definicion(ctx, b, termino, tema):
+    """Definición exacta; luego las mejores frases si definen el término; si no, términos parecidos
+    ("rama git" para «rama»), que suelen ser mejores que una frase cualquiera."""
+    defs = b.definicion(termino)
+    respuestas = b.responder(f"qué es {tema}", tema=termino)
+    exactas = [d for d in defs if d["exacta"]] + _del_mapa(ctx, b, termino)
+    parecidas = [d for d in defs if not d["exacta"]]
+    t = re.escape(clave(termino))
+    define = bool(respuestas) and bool(re.search(rf"\b{t}(?: \w+){{0,2}} (?:es|son) ", clave(respuestas[0]["frase"])))
+    return defs, respuestas, exactas, parecidas, define
+
+
 @habilidad("definir", "explicar un concepto con tus libros", "qué es una tupla", requiere=True)
 def definir(ctx, tema):
     tema = tema.strip(" .,")
@@ -277,15 +308,17 @@ def definir(ctx, tema):
     termino = _CONTEXTO.sub("", tema).strip()
     m = _CONTEXTO.search(tema)
     lenguaje = m.group("ctx") if m else None
-    defs = b.definicion(termino)
-    respuestas = b.responder(f"qué es {tema}", tema=termino)
+    defs, respuestas, exactas, parecidas, define = _buscar_definicion(ctx, b, termino, tema)
+    # En plural («las tuplas») los libros casi nunca lo definen: un título de glosario («Tuplas: Los
+    # elementos…») o «las tuplas además son…» no son definiciones. Si el singular tiene una frase que lo
+    # define («una tupla es…»), se usa el singular.
+    uno = singular(termino)
+    if uno != termino:
+        otro = _buscar_definicion(ctx, b, uno, tema.replace(termino, uno))
+        if otro[4]:
+            termino, tema = uno, tema.replace(termino, uno)
+            defs, respuestas, exactas, parecidas, define = otro
     vistas, todas = set(), []
-    # Definición exacta; luego las mejores frases si definen el término; si no, términos
-    # parecidos ("rama git" para «rama»), que suelen ser mejores que una frase cualquiera.
-    exactas = [d for d in defs if d["exacta"]] + _del_mapa(ctx, b, termino)
-    parecidas = [d for d in defs if not d["exacta"]]
-    t = re.escape(clave(termino))
-    define = respuestas and re.search(rf"\b{t}(?: \w+){{0,2}} (?:es|son) ", clave(respuestas[0]["frase"]))
     orden = exactas + (respuestas + parecidas if define else parecidas + respuestas)
     for c in orden:
         if c["frase"] not in vistas:
