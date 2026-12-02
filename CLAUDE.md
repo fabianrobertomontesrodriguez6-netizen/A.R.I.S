@@ -16,6 +16,14 @@ ARIS le llame «Señor»). Al empezar, dile en una línea dónde lo dejaste (sec
   Google Calendar, el tiempo, búsquedas que pida) y, desde el 2 dic (informe 07), **documentarse cuando no sabe algo**
   (`internet.py`: docs oficiales de Python/MDN/Microsoft Learn, Stack Overflow en español, Wikipedia, DuckDuckGo; lo
   guarda en `Biblioteca/Internet/` y lo aprende). Solo se manda el tema buscado.
+- **Cambio de decisión (2 dic, ~16:55): IA externa permitida, solo Groq** (`ia.py`, `habilidades/ia_externa.py`). Fabián
+  eligió que ARIS **entrene con sus respuestas** («aprende de la ia»: frases nuevas por orden, examen antes/después, se
+  tiran las que coinciden con los exámenes) y que le pregunte lo que no sabe («pregúntale a la ia…», se guarda en
+  `Biblioteca/Internet/IA (Groq)/`). Modelo `openai/gpt-oss-120b` (Apache 2.0, permite entrenar con sus salidas).
+  Clave en `datos/usuario/groq.json` (la pone Fabián con `./aris-consola groq`; **no la leas**). ARIS sigue sin LLM dentro.
+- Skills confirmadas el 2 dic (~16:55): redactar documentos .docx/.pdf (`documento_crear`, en `~/Documents/Documentos de
+  ARIS/`), resumir documentos (`documento_resumir`), ruff en `revisar_codigo`, libros libres de Wikilibros
+  (`libro_descargar`). `python-docx` y `ruff` instalados en su Python portátil.
 - Antes de añadir **skills nuevas** fuera de las ya confirmadas, pide su confirmación.
 - No cambies cosas reales de Fabián sin decirlo (volumen, recordatorios, archivos, commits); si una prueba lo
   hace, apúntalo en el informe. Nunca leas el texto de sus correos.

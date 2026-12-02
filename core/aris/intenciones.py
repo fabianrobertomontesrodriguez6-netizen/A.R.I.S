@@ -205,6 +205,20 @@ _PATRONES = [
     ("traducir", r"(?:traduce(?:me)?|traducir|traduccion de|traduceme) (?P<texto>.+?)(?: (?:al|en|a) (?P<a>ingles|espanol|castellano))?", {}),
     ("traducir", r"(?:que significa|que quiere decir|significado de) (?P<texto>.+?) en (?:ingles|espanol|castellano)", {}),
     ("traducir", r"(?P<texto>[\w' -]{1,40}?) en (?P<a>ingles)", {}),
+    # --- IA externa (Groq): entrenarse con ella y preguntarle (antes que «aprende de…» de documentarse) ---
+    ("entrenarse_ia", r"(?:aprende|aprendete|entrenate|entrena|estudia|practica|mejora)(?: algo| un poco)? (?:de|con)"
+                      r" (?:la |una )?(?:ia|inteligencia artificial|groq)(?: .*)?", {}),
+    ("preguntar_ia", r"(?:preguntale|pregunta|preguntarle|consulta|consultale)(?: a)? (?:la |una )?(?:ia|inteligencia artificial"
+                     r"|groq)(?:,| sobre| acerca de| por)? (?P<pregunta>.+)", {}),
+    # --- documentos: redactar, resumir, libros libres ---
+    ("documento_crear", r"(?:hazme|haz|crea|creame|redacta|redactame|escribe|escribeme|genera|generame|preparame|prepara)"
+                        r" (?:un|el|una) (?:documento|informe|word|pdf|apunte|apuntes|ficha)(?: en (?:pdf|word|docx))?"
+                        r" (?:sobre|de|acerca de|del|de la) (?P<tema>.+?)(?: en (?P<formato>pdf|word|docx))?", {}),
+    ("documento_resumir", r"(?:resume|resumeme|resumir|haz(?:me)? un resumen de|dame un resumen de|de que (?:va|trata))"
+                          r" (?:el |este |ese |mi |la )?(?:documento|archivo|pdf|word|informe) (?P<ruta>.+)", {}),
+    ("documento_resumir", r"(?:resume|resumeme|haz(?:me)? un resumen de|de que (?:va|trata)) (?P<ruta>\S+\.(?:pdf|docx|txt|md|epub|html?))", {}),
+    ("libro_descargar", r"(?:busca(?:me)?|descarga(?:me)?|baja(?:me)?|bajate|consigue(?:me)?|encuentra(?:me)?|aprendete)"
+                        r" (?:un|algun|el|otro) libro (?:libre |gratis |gratuito )?(?:de|sobre|acerca de|del) (?P<tema>.+)", {}),
     # --- documentarse en internet ---
     ("documentarse", r"(?:documentate|documentarte|informate|investiga|averigua|buscate informacion|busca(?:me)? informacion"
                      r"|busca info|investiga en internet|aprende|aprendete|estudia) (?:sobre|acerca de|de|del)"
@@ -606,6 +620,16 @@ EJEMPLOS["correo_buscar"] = ["busca correos de la universidad", "tengo emails de
 EJEMPLOS["traducir"] = ["como se dice ventana en ingles", "traduce though", "que significa stuff en ingles",
                          "traduceme perro al ingles", "como se traduce window"]
 EJEMPLOS["diccionario_aprender"] = ["aprende ingles con el diccionario", "estudia el diccionario", "aprende idiomas"]
+EJEMPLOS["entrenarse_ia"] = ["aprende de la ia", "entrenate con la inteligencia artificial", "practica con groq",
+                             "mejora con la ia"]
+EJEMPLOS["preguntar_ia"] = ["preguntale a la ia que es docker", "consulta a la inteligencia artificial como hago un join",
+                            "pregunta a groq por las tuplas"]
+EJEMPLOS["documento_crear"] = ["hazme un documento sobre las tuplas", "redacta un informe de git", "creame un pdf sobre python",
+                               "escribe un word sobre las listas", "prepara unos apuntes de sql"]
+EJEMPLOS["documento_resumir"] = ["resume el documento informe.docx", "de que trata el pdf manual.pdf",
+                                 "hazme un resumen del archivo notas.txt"]
+EJEMPLOS["libro_descargar"] = ["busca un libro de python", "descargame un libro sobre git", "bajate un libro libre de sql",
+                               "consigue un libro de javascript"]
 EJEMPLOS["documentarse"] = ["documentate sobre los agujeros negros", "informate de la revolucion francesa",
                              "averigua quien fue nikola tesla", "buscalo en internet", "si no lo sabes investigalo"]
 EJEMPLOS["correo_importancia"] = ["clasifica mis correos", "ordena el correo por importancia", "que correos son importantes",

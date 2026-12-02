@@ -168,6 +168,24 @@ def _config_calendario(args):
         print(f"\nNo funcionó: {e}")
 
 
+def _config_groq(args):
+    """Guarda la clave de Groq (no se muestra al escribirla) y comprueba que funciona."""
+    import getpass
+    from .correo import guardar_secreto
+    from . import ia
+    print("Crea una clave gratis en https://console.groq.com/keys y pégala aquí (no se verá al escribir).")
+    clave = getpass.getpass("Clave de Groq: ").strip()
+    if not clave:
+        print("No guardé nada.")
+        return
+    guardar_secreto(ia.RUTA_CLAVE, {"clave": clave, "modelo": ia.MODELO})
+    try:
+        r = ia.preguntar([{"role": "user", "content": "Responde solo: listo"}], maximo=300)
+        print(f"Conectado con Groq ({ia.MODELO}): {r}. Ya puedes decirle a ARIS «aprende de la ia».")
+    except ia.SinIA as e:
+        print(f"Guardada, pero no funcionó: {e}")
+
+
 def _morir_con_el_padre():
     """Si la ventana que nos lanzó desaparece (aunque sea de golpe), nos apagamos también."""
     padre = os.environ.get("ARIS_PADRE")
@@ -202,6 +220,7 @@ def main():
         .set_defaults(fn=_aprender)
     sub.add_parser("correo", help="conectar tu correo (IMAP, solo lectura)").set_defaults(fn=_config_correo)
     sub.add_parser("calendario", help="conectar tu Google Calendar (dirección iCal)").set_defaults(fn=_config_calendario)
+    sub.add_parser("groq", help="conectar la IA de Groq para que ARIS aprenda con ella").set_defaults(fn=_config_groq)
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     _morir_con_el_padre()

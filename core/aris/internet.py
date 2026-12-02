@@ -434,6 +434,39 @@ class Internet:
             raise SinInternet(str(fallo))
         return hallados
 
+    # Wikilibros: libros libres en español (CC BY-SA), enteros, capítulo a capítulo
+    def wikilibros(self, tema, max_capitulos=60, pausa=0.3):
+        """El libro de Wikilibros que mejor trata `tema`, con todos sus capítulos, como un documento; o None."""
+        import time
+        api = "https://es.wikibooks.org/w/api.php"
+        r = self._json(api, action="query", list="search", srsearch=tema, srnamespace=0, srlimit=10, format="json")
+        pedidas = _palabras(tema)
+        libro = None
+        for res in r.get("query", {}).get("search", []):
+            raiz_libro = res["title"].split("/")[0]
+            if _habla_de(pedidas, raiz_libro + " " + re.sub(r"<[^>]+>", "", res.get("snippet", ""))):
+                libro = raiz_libro
+                break
+        if not libro:
+            return None
+        paginas = [libro] + [p["title"] for p in self._json(
+            api, action="query", list="allpages", apprefix=libro + "/", aplimit=max_capitulos,
+            format="json").get("query", {}).get("allpages", [])]
+        bloques = []
+        for titulo in paginas[:max_capitulos + 1]:
+            p = self._json(api, action="parse", page=titulo, prop="text", formatversion=2, format="json")
+            html_pagina = (p.get("parse") or {}).get("text") or ""
+            capitulo = [(t, x) for t, x in bloques_de(html_pagina) if t != "li" or len(x) > 60]
+            if sum(len(x) for _, x in capitulo) < 200:      # índices y páginas casi vacías: fuera
+                continue
+            bloques.append(("h2", titulo.split("/")[-1] if "/" in titulo else libro))
+            bloques += capitulo
+            time.sleep(pausa)
+        if not bloques:
+            return None
+        url = "https://es.wikibooks.org/wiki/" + urllib.parse.quote(libro.replace(" ", "_"))
+        return documento(libro, url, "Wikilibros", "CC BY-SA 4.0", bloques)
+
     def buscar(self, tema):
         """El mejor documento sobre `tema`, o None (compatibilidad)."""
         docs = self.documentar(tema, maximo=1)

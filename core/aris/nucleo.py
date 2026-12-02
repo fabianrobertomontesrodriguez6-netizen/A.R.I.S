@@ -166,7 +166,8 @@ class Nucleo:
         pares = [(f, intencion) for intencion, frases in EJEMPLOS.items() for f in frases]
         pares += [(h["frase"], _MACRO + h["frase"]) for h in self.memoria.habilidades()]
         from .externos import pares_externos
-        return pares + pares_aprendidos(self.memoria) + pares_externos(self.memoria)
+        from .ia import pares_ia
+        return pares + pares_aprendidos(self.memoria) + pares_externos(self.memoria) + pares_ia(self.memoria)
 
     def reentrenar(self, al_arrancar=False):
         self.clasificador.entrenar(self.pares_entrenamiento(), al_arrancar=al_arrancar)

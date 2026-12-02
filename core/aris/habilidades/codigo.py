@@ -145,7 +145,45 @@ def _python(ctx, ruta):
             problemas.append(_problema(m.lineno, "aviso", "Python", m.message % m.message_args))
 
     api.check(fuente, ruta, Recoger())
-    return problemas
+    return problemas + _ruff(ruta, {p["linea"] for p in problemas})
+
+
+# Fallos que pyflakes no ve y ruff sí (reglas «bugbear» y errores de pylint), explicados en español.
+_RUFF_ES = {
+    "B006": "Usas una lista o diccionario como valor por defecto de un parámetro: se comparte entre llamadas. "
+            "Pon «None» y créalo dentro de la función.",
+    "B007": "La variable del bucle no se usa dentro del bucle: llámala «_» si no la necesitas.",
+    "B008": "Llamas a una función en el valor por defecto de un parámetro: solo se ejecuta una vez, al definirla.",
+    "B011": "«assert False» desaparece con python -O: lanza una excepción («raise AssertionError»).",
+    "B015": "Comparas algo y no usas el resultado: seguramente querías un «assert» o un «if».",
+    "B018": "Una expresión suelta que no hace nada: ¿falta asignarla o llamarla?",
+    "B023": "La función de dentro del bucle usa la variable del bucle: al llamarla tendrá el último valor.",
+    "B904": "Dentro de un «except», lanza la nueva excepción con «raise … from e» para no perder la causa.",
+    "E722": "«except:» sin tipo atrapa hasta Ctrl+C: pon «except Exception:».",
+}
+
+
+def _ruff(ruta, ya_vistas):
+    """ruff (en el Python de ARIS) con reglas de fallos reales. Sin caché: no deja carpetas en tu proyecto."""
+    import json
+    import subprocess
+    import sys
+    try:
+        r = subprocess.run([sys.executable, "-m", "ruff", "check", "--isolated", "--no-cache", "--output-format",
+                            "json", "--select", "B,PLE,E722", ruta], capture_output=True, text=True, timeout=30)
+        hallados = json.loads(r.stdout or "[]")
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return []
+    salida = []
+    for h in hallados:
+        linea = (h.get("location") or {}).get("row")
+        if linea in ya_vistas:
+            continue
+        codigo = h.get("code") or ""
+        texto = _RUFF_ES.get(codigo) or h.get("message", "")
+        salida.append({"linea": linea, "tipo": "aviso", "texto": texto, "original": f"{codigo} {h.get('message', '')}",
+                       "tema": None})
+    return salida
 
 
 def _php(ctx, ruta):
