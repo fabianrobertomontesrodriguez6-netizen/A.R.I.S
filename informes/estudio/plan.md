@@ -13,7 +13,7 @@ necesita otro «sí».
 
 ## Pendiente (en orden)
 
-0. [ ] **Preguntas sobre una orden no son la orden** (visto el 2 dic, 12:32, uso real de Fabián): «cómo te pongo a
+0. [x] (comprobado 2 dic 16:43, ya funcionaba) **Preguntas sobre una orden no son la orden** (visto el 2 dic, 12:32, uso real de Fabián): «cómo te pongo a
        entrenar» y «cuál comando uso para ponerte a entrenar» la pusieron a entrenar; debería explicar la orden
        («dime "entrénate"»). Y «dime los comandos que puedo usar contigo» no se entendió (debería ser «ayuda»).
        Arreglarlo con gramática general («cómo te pongo a X», «qué comando uso para X»), no copiando frases.
@@ -22,7 +22,7 @@ necesita otro «sí».
 
 1. [ ] **Carpeta de proyectos movida.** Si la carpeta guardada no existe, decirlo y buscar dónde está
        (Fabián movió PROYECTOS a `/media/rocko/NAILY/MAMA-FABIAN/PROYECTOS`).
-2. [ ] **Plurales en «qué es»:** «¿y las tuplas?» da una frase rara porque busca «tuplas» y no «tupla».
+2. [x] (2 dic 16:46, prueba el singular) **Plurales en «qué es»:** «¿y las tuplas?» da una frase rara porque busca «tuplas» y no «tupla».
 3. [ ] **«Dame un ejemplo»** suelta el pasaje en bruto con cabeceras del PDF («98 CHAPTER 8. LISTAS»).
 4. [ ] **Rapidez de las preguntas a los libros:** 2–4,6 s (objetivo: < 1 s). Medir dónde se va el tiempo.
 5. [ ] **«Cómo hago un commit en git»:** elige frases de commit.template y cherry-pick; la buena era la 3.ª.
@@ -44,6 +44,10 @@ necesita otro «sí».
 12. [ ] Examen nuevo: «escuchar música en spotify», «baja la música que es muy tarde», «el disco está lleno»,
         «cuántas preguntas he acertado», «estoy agotado» (arreglar con ejemplos parecidos, no iguales).
 
+15. [ ] **Documentarse con temas de dos palabras** (2 dic 16:50): «documéntate sobre docker compose» trajo
+        «Virtualización a nivel de sistema operativo» y «composer de php» trajo «PHP». Debe buscar el tema
+        entero (Docker Compose, Composer) antes que la palabra suelta o el lenguaje.
+
 ## Hecho
 
 - 2 dic 10:25 — Estudio 00: línea base (parámetros, CPU/RAM, rapidez, conversación real).
@@ -52,7 +56,8 @@ necesita otro «sí».
 
 Ronda horaria del estudio de ARIS. Sigue A.R.I.S/informes/estudio/plan.md: 1) comprueba que ARIS está abierta (si no, ábrela);
 2) mide con informes/estudio.py; 3) elige la primera tarea pendiente, enséñasela a ARIS (añade código) y evalúala HABLÁNDOLE con
-informes/conversar.py (tú eres solo el profesor: no hagas nada por ella); reinicia ARIS si cambiaste código; pasa las pruebas;
+informes/conversar.py (tú eres solo el profesor: no hagas nada por ella); ARIS se recarga sola al cambiar el código
+(no la cierres); trabaja en una rama git y haz commit; pasa las pruebas;
 4) mide otra vez y escribe «Estudio NN - fecha hora - tema» (PDF en /home/rocko/Desktop/Informes ARIS/AAAA-MM-DD/estudio/);
 5) marca lo hecho aquí y actualiza «Estado» en A.R.I.S/CLAUDE.md. No copies frases de tests/frases_nuevas.txt; no cambies cosas
 reales de Fabián sin decirlo; si no hay nada que mejorar, solo mide.

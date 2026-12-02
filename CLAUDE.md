@@ -43,8 +43,14 @@ díselo a Fabián. `informes/estudio/historial.jsonl` guarda las mediciones para
 - Núcleo Python en `core/aris/` (gramática `intenciones.py`, cerebro neuronal `cerebro.py` + `red.py`,
   habilidades en `habilidades/*.py`, cada una con `@habilidad`). Ventana C# en `ui/` (binario `./ARIS`).
 - Abrir ARIS: `cd /media/rocko/NAILY/A.R.I.S && setsid nohup ./ARIS > /dev/null 2>&1 < /dev/null &`
-  (socket `/run/user/1000/aris.sock`, registro `datos/usuario/nucleo.log`). Tras cambiar código:
-  cerrar (`kill -TERM $(pgrep -x ARIS)`) y abrir.
+  (socket `/run/user/1000/aris.sock`, registro `datos/usuario/nucleo.log`).
+- **Carga en caliente (2 dic):** NO cierres ARIS tras cambiar código. El núcleo vigila sus `.py` (`recarga.py`) y,
+  cuando está libre, comprueba que el código nuevo importa y se reinicia solo (mismo PID); la ventana se reconecta
+  sola, relanza el núcleo si se cae y el oído. Arranca con la red guardada y se reentrena en segundo plano. Cambiar
+  de rama git también la recarga. Solo hay que reabrir la ventana si cambias `ui/` (C#).
+- **Git (2 dic):** repo en esta carpeta (`main` + ramas de trabajo; datos, sistema, Biblioteca y binarios fuera).
+  Fabián quiere: probar SOLO hablando con la ARIS abierta (nada de núcleos de prueba aparte), ramas y commits, y no
+  dejar archivos sueltos; usa `PYTHONDONTWRITEBYTECODE=1`.
 - Pruebas: `cd core && ../sistema/linux-x64/python/bin/python3 -m unittest discover -s tests` (171 el 2 dic, 13:00).
 - Comprensión: `./aris-consola medir` → examen fijo (`tests/frases_reales.txt`, muy usado para ajustar) y
   **examen honesto** (`tests/frases_nuevas.txt`): **nunca** arregles sus fallos copiando la frase.
@@ -73,6 +79,10 @@ arreglan solas; proyectos en la misma unidad). **07:** documentarse en internet 
 189 pruebas. Comprensión: 96 % fijo / 88 % nuevas. Copias viejas fuera de la carpeta, guardadas hasta que Fabián diga
 «bórralas»: `~/.local/share/aris`, `~/.cache/huggingface`, `~/.local/share/uv`, `~/ARIS-Biblioteca` (~7 GB).
 En curso: aprender español-inglés con un diccionario (pedido de Fabián).
+
+**2 dic, ~16:50 (informe 08):** se caía porque el núcleo tardaba 47 s en arrancar (reentrenaba) y la ventana esperaba
+20 s; y por falta de RAM (7,8 GB sin swap). Hecho: carga en caliente, arranque en ~8 s, ventana que se reconecta,
+repo git. Entrenada (87/90), plurales en «qué es», 27 guías reimportadas y documentada en 7 temas de Motorflash.
 
 **Siguiente:**
 1. `informes/estudio/plan.md` tareas 0 y 0b (preguntas sobre una orden ejecutan la orden; vigilar examen de nuevas).
