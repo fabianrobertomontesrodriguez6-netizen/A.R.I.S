@@ -40,6 +40,12 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
+        from unittest import mock
+        from aris import refinar                  # ni el diario real ni la IA de verdad en las pruebas
+        for p in (mock.patch.object(refinar, "DIARIO", os.path.join(self.tmp.name, "descartes.md")),
+                  mock.patch.object(refinar, "repasar_con_ia", return_value=(None, ""))):
+            p.start()
+            self.addCleanup(p.stop)
         self.casa = os.path.join(self.tmp.name, "casa")
         os.makedirs(os.path.join(self.casa, "Documentos"))
         for n in ("Informe_Viejo.txt", "informe nuevo.txt", "Canción.mp3"):

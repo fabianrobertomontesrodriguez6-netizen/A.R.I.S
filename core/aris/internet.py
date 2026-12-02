@@ -22,7 +22,7 @@ import urllib.request
 import zlib
 from datetime import date
 
-from . import config
+from . import config, refinar
 from .texto import clave
 
 log = logging.getLogger("aris")
@@ -261,6 +261,9 @@ class Internet:
         for res in r.get("query", {}).get("search", []):
             if not _habla_de(pedidas, res["title"] + " " + re.sub(r"<[^>]+>", "", res.get("snippet", ""))):
                 continue
+            if not refinar.titulo_pertinente(tema, res["title"]):
+                refinar.anotar(tema, f"Wikipedia «{res['title']}»", "el título habla de otra cosa")
+                continue
             a = self._json(api, action="query", prop="extracts|info|pageprops", inprop="url", explaintext=1,
                            exsectionformat="wiki", redirects=1, titles=res["title"], format="json", utf8=1)
             pagina = next(iter(a.get("query", {}).get("pages", {}).values()), {})
@@ -441,6 +444,10 @@ class Internet:
                 log.exception("fallo buscando en %s", nombre)
                 continue
             if d:
+                sirve, motivo = refinar.documento_util(pregunta, d)
+                if not sirve:
+                    refinar.anotar(pregunta, f"{d['fuente']} «{d['titulo']}»", motivo)
+                    continue
                 hallados.append(d)
                 if len(hallados) >= maximo or (len(hallados) == 1 and not es_codigo(pregunta)):
                     break

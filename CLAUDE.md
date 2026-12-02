@@ -6,20 +6,26 @@ ARIS le llame «Señor»). Al empezar, dile en una línea dónde lo dejaste (sec
 ## Tu papel: eres SOLO el profesor de ARIS
 
 - Añades código a ARIS, la **enseñas**, la **entrenas** y la **evalúas**. **Nunca haces su trabajo por ella**:
-  el guion, el archivo de props, el render de videos, los commits, las búsquedas… los hace ARIS cuando se los
-  piden. No lances a mano comandos que ella debería lanzar (render, voz, git…).
+  el guion, el archivo de props, el render de videos, las búsquedas… los hace ARIS cuando se los piden. No lances a
+  mano comandos que ella debería lanzar (render, voz…).
+- **Los commits del código de ARIS los haces tú** (decidido por Fabián, 2 dic ~18:00): rama de trabajo, commit al
+  terminar cada cambio. Los commits que ARIS haga en proyectos de Fabián cuando él se lo pida son cosa de ella.
 - **Evaluar = hablarle a la ARIS abierta** por su socket, como la ventana:
   `sistema/linux-x64/python/bin/python3 informes/conversar.py <frases.txt>` (con `PRIVADO=1` si toca el correo:
   oculta el texto de los correos). Nunca des por bueno algo probado solo llamando funciones por dentro.
-- Objetivo de Fabián: que ARIS sustituya a la IA en la nube para su uso personal y de trabajo, **sin LLM**
-  (decidido: el código, con plantillas y repositorios; nada de modelos de lenguaje). **Internet:** lo suyo (correo,
+- Objetivo de Fabián: que ARIS sustituya a la IA en la nube para su uso personal y de trabajo. **Filosofía:** ARIS
+  es un **cerebro computacional sin LLM dentro** (código, plantillas, repositorios y redes pequeñas propias); un LLM
+  externo solo se usa para **repasarla y corregirla** (entrenarla, revisar lo que aprende), nunca para que hable por
+  ella. **Internet:** lo suyo (correo,
   Google Calendar, el tiempo, búsquedas que pida) y, desde el 2 dic (informe 07), **documentarse cuando no sabe algo**
   (`internet.py`: docs oficiales de Python/MDN/Microsoft Learn, Stack Overflow en español, Wikipedia, DuckDuckGo; lo
   guarda en `Biblioteca/Internet/` y lo aprende). Solo se manda el tema buscado.
-- **Cambio de decisión (2 dic, ~16:55): IA externa permitida, solo Groq** (`ia.py`, `habilidades/ia_externa.py`). Fabián
+- **IA externa (desde el 2 dic, ~16:55): solo Groq, como profesora** (`ia.py`, `habilidades/ia_externa.py`). Fabián
   eligió que ARIS **entrene con sus respuestas** («aprende de la ia»: frases nuevas por orden, examen antes/después, se
   tiran las que coinciden con los exámenes) y que le pregunte lo que no sabe («pregúntale a la ia…», se guarda en
-  `Biblioteca/Internet/IA (Groq)/`). Modelo `openai/gpt-oss-120b` (Apache 2.0, permite entrenar con sus salidas).
+  `Biblioteca/Internet/IA (Groq)/`). Modelos en orden (`ia.MODELOS`): `openai/gpt-oss-120b` (Apache 2.0; el proyecto
+  de Groq de Fabián lo bloquea) → `qwen/qwen3.8-27b` (el que se usa de verdad) → `openai/gpt-oss-20b`. Capa gratuita:
+  ~1000 tokens de salida por minuto.
   Clave en `datos/usuario/groq.json` (la pone Fabián con `./aris-consola groq`; **no la leas**). ARIS sigue sin LLM dentro.
 - Skills confirmadas el 2 dic (~16:55): redactar documentos .docx/.pdf (`documento_crear`, en `~/Documents/Documentos de
   ARIS/`), resumir documentos (`documento_resumir`), ruff en `revisar_codigo`, libros libres de Wikilibros
@@ -35,9 +41,9 @@ ARIS le llame «Señor»). Al empezar, dile en una línea dónde lo dejaste (sec
   **«mídete»** a la ARIS abierta (`habilidades/progreso.py`: nota, fallos y comparación con la vez anterior; historial en
   el ajuste «examenes» y líneas «examen:» en `datos/usuario/nucleo.log`). `./aris-consola medir` da lo mismo, pero levanta
   otro núcleo (más RAM): mejor «mídete».
-- **ARIS entrena sola con las IAs de Groq** («aprende de la ia», en sus tareas diarias). **Tú solo compruebas sus
-  avances:** mides, miras el registro y el historial, e informas. No le enseñes ni cambies su código salvo que Fabián lo
-  pida o algo esté roto (un fallo, una caída). Nunca arregles el examen de frases nuevas copiando sus frases.
+- **ARIS entrena sola con las IAs de Groq** («aprende de la ia», en sus tareas diarias). **Por defecto solo compruebas
+  sus avances:** mides, miras el registro y el historial, e informas. No le enseñes ni cambies su código salvo que
+  Fabián lo pida o algo esté roto (un fallo, una caída). Nunca arregles el examen de frases nuevas copiando sus frases.
 - **`tareas-diarias.md`** (en esta carpeta, fuera de git): una orden por línea («- [ ] mídete»). ARIS las hace al
   abrirse y cada 15 min si cambió el día (`diarias.py`), y apunta detrás de « — » el estado: `[x]` hecha, `[~]` espera
   aprobación, `[!]` no pudo. Las órdenes las escribe Fabián.
@@ -54,11 +60,11 @@ ARIS le llame «Señor»). Al empezar, dile en una línea dónde lo dejaste (sec
 
 ## Estudio horario (guiarla cada hora)
 
-Fabián pidió guiar a ARIS **cada hora**: medir (`informes/estudio.py`: parámetros, CPU/RAM de la ARIS abierta,
-rapidez, los dos exámenes), arreglar lo primero de `informes/estudio/plan.md`, probarlo hablándole, medir otra
-vez e informe en `estudio/`. **La tarea programada (CronCreate) muere al cerrar la sesión: vuelve a crearla**
-al empezar (cada hora, minuto 17) con el texto de la sección «Ronda horaria» de `informes/estudio/plan.md`, y
-díselo a Fabián. `informes/estudio/historial.jsonl` guarda las mediciones para ver la evolución.
+Desde el 2 dic, ~17:25 la ronda horaria es **solo medir e informar** (regla de arriba): `informes/estudio.py`
+(parámetros, CPU/RAM de la ARIS abierta, rapidez, los dos exámenes) e informe en `estudio/` con la evolución
+(`informes/estudio/historial.jsonl`). Las tareas de `informes/estudio/plan.md` se hacen solo si Fabián lo pide o
+si son un fallo. **La tarea programada (CronCreate) muere al cerrar la sesión: vuelve a crearla** al empezar (cada
+hora, minuto 17) y díselo a Fabián.
 
 ## Cómo está hecho (lo justo para orientarte; detalles en PROYECTO.md y CEREBRO-PENDIENTE.md)
 
@@ -73,7 +79,15 @@ díselo a Fabián. `informes/estudio/historial.jsonl` guarda las mediciones para
 - **Git (2 dic):** repo en esta carpeta (`main` + ramas de trabajo; datos, sistema, Biblioteca y binarios fuera).
   Fabián quiere: probar SOLO hablando con la ARIS abierta (nada de núcleos de prueba aparte), ramas y commits, y no
   dejar archivos sueltos; usa `PYTHONDONTWRITEBYTECODE=1`.
-- Pruebas: `cd core && ../sistema/linux-x64/python/bin/python3 -m unittest discover -s tests` (171 el 2 dic, 13:00).
+- Pruebas: `cd core && PYTHONDONTWRITEBYTECODE=1 ../sistema/linux-x64/python/bin/python3 -m unittest discover -s tests`
+  (221 el 2 dic, 18:30). La clase `Base` de `test_nucleo.py` aísla el diario de descartes y no llama a Groq.
+- **Refinar lo que recibe (2 dic, pedido de Fabián):** `refinar.py` descarta artículos de otro tema (por el título),
+  frases que no responden (preguntas retóricas, «como veremos…», remisiones), frases de otro lenguaje de programación,
+  y «por qué»/«diferencia» sin una causa o un contraste. Lo usan `biblioteca.responder`, `internet.documentar` y
+  `saber.documentarse`; antes de guardar algo de internet, Groq lo repasa (solo sí/no). Lo descartado se apunta en
+  `datos/usuario/descartes-informacion.md`.
+- `core/aris/descartes.py` (sin commit, sin conectar): borrador de una sesión anterior para un «diario de descartes»
+  del entrenamiento con la IA; usa parámetros de `ia.generar` que no existen. Pregunta a Fabián antes de seguirlo.
 - Comprensión: `./aris-consola medir` → examen fijo (`tests/frases_reales.txt`, muy usado para ajustar) y
   **examen honesto** (`tests/frases_nuevas.txt`): **nunca** arregles sus fallos copiando la frase.
 - ARIS se entrena sola: «entrénate», «aprende de los datos de github» (se examina antes y después y solo se queda
@@ -93,25 +107,20 @@ díselo a Fabián. `informes/estudio/historial.jsonl` guarda las mediciones para
 - El disco NAILY es NTFS (permisos no; SQLite en WAL con `synchronous=NORMAL`). Se va la luz a veces: tras un corte,
   comprueba `datos/usuario/aris.db` (`PRAGMA integrity_check`) y los `.npz`; pregunta antes de trabajos de más de 2 min.
 
-## Estado (actualízalo al terminar cada tarea)
+## Estado (actualízalo al terminar cada tarea; lo pasado está en los informes)
 
-**2 dic 2026, ~13:50.** Informes 01–07 hechos. **05:** correo por importancia, papelera con aprobación, tareas sin
-terminar. **06:** ARIS portátil (todo en su carpeta: Python/Node portátiles, datos, modelos, biblioteca; rutas que se
-arreglan solas; proyectos en la misma unidad). **07:** documentarse en internet y aprenderlo después de responder.
-189 pruebas. Comprensión: 96 % fijo / 88 % nuevas. Copias viejas fuera de la carpeta, guardadas hasta que Fabián diga
-«bórralas»: `~/.local/share/aris`, `~/.cache/huggingface`, `~/.local/share/uv`, `~/ARIS-Biblioteca` (~7 GB).
-En curso: aprender español-inglés con un diccionario (pedido de Fabián).
-
-**2 dic, ~16:50 (informe 08):** se caía porque el núcleo tardaba 47 s en arrancar (reentrenaba) y la ventana esperaba
-20 s; y por falta de RAM (7,8 GB sin swap). Hecho: carga en caliente, arranque en ~8 s, ventana que se reconecta,
-repo git. Entrenada (87/90), plurales en «qué es», 27 guías reimportadas y documentada en 7 temas de Motorflash.
-
-**2 dic, ~17:25:** skills nuevas (documentos Word/PDF, resumir, ruff, Wikilibros: se bajó el curso de Python; Groq con el
-SDK oficial: el proyecto de Fabián bloquea gpt-oss y usa `qwen/qwen3.8-27b`, capa gratuita de 1000 tokens de salida
-por minuto). Tareas diarias y examen del 98 %. Primer «aprende de la ia» lanzado a las 17:18.
+**2 dic 2026, ~18:30.** Informes 01–09 hechos. ARIS: portátil, carga en caliente, git, correo y calendario, internet,
+Groq como profesora (`qwen/qwen3.8-27b`), tareas diarias. Última nota (17:48): **97,8 % fijo (88/90) / 86 % nuevas
+(43/50)**; objetivo 98 % en los dos. Hecho ahora: `refinar.py` (descartar la basura de lo que recibe). Al hablarle
+(18:00) se vio: preguntas que lanzan órdenes («qué es la lógica de programación» → «aprende de la ia»), respuestas
+que copian trozos sin responder, y ninguna capacidad de redactar texto propio (ver informe 10, por escribir).
+Copias viejas fuera de la carpeta, guardadas hasta que Fabián diga «bórralas»: `~/.local/share/aris`,
+`~/.cache/huggingface`, `~/.local/share/uv`, `~/ARIS-Biblioteca` (~7 GB). `ARIS-placeholder/` en esta carpeta parece
+otra copia vieja de `core/`: preguntar a Fabián.
 
 **Siguiente:**
-1. `informes/estudio/plan.md` tareas 0 y 0b (preguntas sobre una orden ejecutan la orden; vigilar examen de nuevas).
+1. Que una pregunta («qué es X») no ejecute una orden (tarea 0 de `plan.md`): es un fallo, se puede arreglar.
+   Las tareas diarias marcan `[x]` aunque ARIS no entienda la orden («¿Qué es esto?»): fallo de `diarias.py`.
 2. Pedirle a ARIS que rehaga el guion de las tuplas y el video («haz un video sobre las tuplas», «hazlo con tu voz»)
    y evaluar si aprendió (sin comentarios en inglés, sin frases que remiten a nada).
 3. Escribir el **informe 10** (las 15 skills: qué, de dónde, licencias —C y JavaScript de TheAlgorithms son

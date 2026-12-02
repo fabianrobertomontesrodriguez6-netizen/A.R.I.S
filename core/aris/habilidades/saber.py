@@ -122,7 +122,9 @@ def documentarse(ctx, tema=None, intro=None):
         return Respuesta(f"«{d['titulo']}» puede ser varias cosas" + (":\n" + "\n".join(f"- {o}" for o in opciones)
                          if opciones else ".") + "\nDímelo más concreto.",
                          voz=f"{d['titulo']} puede ser varias cosas. Dímelo más concreto.")
-    resumen = _resumen(d["parrafos"]) or d["texto"][:400]
+    from .. import refinar
+    resumen, _ = refinar.mejores_frases(d["parrafos"], tema)
+    resumen = resumen or _resumen(d["parrafos"]) or d["texto"][:400]
     ctx.pasaje = {"wiki": True, "titulo": d["titulo"], "texto": d["texto"], "fuente": d["fuente"]}
     ctx.lectura, ctx.modo, ctx.sin_saber = None, None, None
     ctx.ultima_intencion, ctx.tema_actual = "wikipedia", d["titulo"]
@@ -134,7 +136,19 @@ def documentarse(ctx, tema=None, intro=None):
 
         def trabajar():
             try:
-                hechos = [aprender(ctx.biblioteca, x) for x in docs if not x["desambiguacion"]]
+                hechos = []
+                for x in docs:
+                    if x["desambiguacion"]:
+                        continue
+                    # Antes de guardarlo, que la IA lo repase: si dice que no responde, no se guarda.
+                    vale, motivo = refinar.repasar_con_ia(tema, "\n\n".join(x["parrafos"][:4]) or x["texto"])
+                    if vale is False:
+                        refinar.anotar(tema, f"{x['fuente']} «{x['titulo']}»", "la IA al repasarlo: " + (motivo or "no responde"))
+                        continue
+                    hechos.append(aprender(ctx.biblioteca, x))
+                if not hechos:
+                    ctx.memoria.tarea_cerrar(tid, "fallida", "no lo guardé: al repasarlo no respondía a la pregunta")
+                    return
                 ctx.memoria.tarea_cerrar(tid, "hecha", "aprendido: " + ", ".join(f"{t} ({n} pasajes)" for t, n in hechos))
             except Exception as e:
                 ctx.memoria.tarea_cerrar(tid, "fallida", str(e)[:300])

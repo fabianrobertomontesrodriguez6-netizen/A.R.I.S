@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter
 
+from . import refinar
 from .texto import clave, plano
 
 FORMATOS = {".pdf", ".epub", ".txt", ".md", ".rst", ".docx", ".html", ".htm"}
@@ -1006,6 +1007,8 @@ class Biblioteca:
             mejor = None
             lista = frases(d["texto"])
             for i, f in enumerate(lista):
+                if refinar.frase_basura(f):          # preguntas retóricas, «como veremos…»: no responden nada
+                    continue
                 pres = {raiz(p) for p in palabras(f)}
                 cob = cobertura(terminos, pesos, total, pres) if terminos else 0.0
                 largo = len(f.split())
@@ -1031,6 +1034,7 @@ class Biblioteca:
                         puntos += 1.5
                 if es_ingles(f):
                     puntos -= 3                      # preferir lo que está en español
+                puntos += refinar.puntos(f, pregunta)    # otro lenguaje de programación, o encaja con «por qué»…
                 if mejor is None or puntos > mejor[0]:
                     extra = lista[i + 1] if largo < 18 and i + 1 < len(lista) else None
                     mejor = (puntos, f, extra, cob)
