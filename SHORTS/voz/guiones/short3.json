@@ -1,0 +1,45 @@
+{
+  "_nota": "tts = lo que pronuncia la voz (con respelling fonético para términos en inglés); caption = lo que se lee en pantalla (*palabra* = resaltada).",
+  "segments": [
+    {
+      "scene": "hook",
+      "chunks": [
+        {"tts": "¿Hiciste un cómit que no debías?", "caption": "¿Un *commit* que no debías?"},
+        {"tts": "Tranquilo.", "caption": "*Tranquilo.*"},
+        {"tts": "Se deshace en un segundo, y sin perder nada.", "caption": "Se deshace *sin perder nada*"}
+      ]
+    },
+    {
+      "scene": "reset",
+      "chunks": [
+        {"tts": "Usa guit risét, con la opción soft.", "caption": "Usa *git reset --soft*"},
+        {"tts": "Deshace el último cómit,", "caption": "Deshace el *último commit*"},
+        {"tts": "y todos tus cambios siguen ahí, listos para corregir.", "caption": "y tus cambios *siguen ahí*"}
+      ]
+    },
+    {
+      "scene": "revert",
+      "chunks": [
+        {"tts": "Pero ojo: si ya hiciste push, no uses risét.", "caption": "¿Ya hiciste *push*? No uses reset"},
+        {"tts": "Estarías reescribiendo la historia de tu equipo.", "caption": "Reescribes la *historia* del equipo"},
+        {"tts": "Mejor usa guit rivért:", "caption": "Mejor usa *git revert*"},
+        {"tts": "crea un cómit nuevo que deshace el anterior.", "caption": "Un commit nuevo que *deshace* el anterior"}
+      ]
+    },
+    {
+      "scene": "historial",
+      "chunks": [
+        {"tts": "Mira el historial: el cómit malo sigue ahí, pero ya está revertido.", "caption": "El commit malo queda *revertido*"},
+        {"tts": "La historia queda intacta,", "caption": "La historia queda *intacta*"},
+        {"tts": "y nadie sufre conflictos.", "caption": "y nadie sufre *conflictos*"}
+      ]
+    },
+    {
+      "scene": "cta",
+      "chunks": [
+        {"tts": "Guárdalo para tu próxima emergencia,", "caption": "Guárdalo para tu próxima *emergencia*"},
+        {"tts": "y sígueme para más trucos de guit.", "caption": "Sígueme para más *trucos de Git*"}
+      ]
+    }
+  ]
+}

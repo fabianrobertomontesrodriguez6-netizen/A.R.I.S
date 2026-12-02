@@ -1,0 +1,114 @@
+# Frases con la orden que deberían disparar. Mide cuánto entiende ARIS:  ./aris-consola medir
+# Formato:  frase | etiqueta     («nada» = no es una orden; «volumen/*» = cualquier modo de volumen)
+# No copies aquí frases de EJEMPLOS (intenciones.py): esto es un examen, no material de estudio.
+# Añade las frases reales que ARIS no entendió o entendió mal (salen en «repasemos tus dudas»).
+
+# --- la hora y la fecha ---
+oye que hora tienes | hora
+me dices que hora es ahora mismo | hora
+cuanto falta para las doce | nada
+en que dia vivimos | fecha
+que fecha tenemos | fecha
+hoy es martes o miercoles | fecha
+
+# --- abrir y cerrar ---
+pon el firefox | abrir
+quiero navegar por internet | abrir
+lanzame la terminal | abrir
+arrancame el vscode | abrir
+necesito el editor de codigo | abrir
+enseñame el navegador | abrir
+ya termine con firefox | cerrar
+quitame el vscode de delante | cerrar
+cierrame eso | cerrar
+mata el spotify | cerrar
+no quiero abrir nada | nada
+
+# --- volumen ---
+subeme el sonido | volumen/subir
+ponlo mas duro | volumen/subir
+no escucho nada | volumen/subir
+esta muy fuerte la musica | volumen/bajar
+baja un poquito | volumen/bajar
+bajale al sonido | volumen/bajar
+callame la pc | volumen/silenciar
+sin audio porfa | volumen/silenciar
+
+# --- el equipo ---
+como anda la compu | estado
+cuanta memoria tengo libre | estado
+la maquina esta bien | estado
+queda bateria | estado
+la pc esta lenta hoy | estado
+
+# --- archivos ---
+encuentrame el documento del presupuesto | buscar
+donde guarde la tarea de redes | buscar
+no se donde esta mi curriculum | buscar
+borrame ese archivo viejo | papelera
+tira a la basura el borrador | papelera
+
+# --- memoria y recordatorios ---
+avisame dentro de veinte minutos | recordatorio
+ponme un recordatorio para mañana | recordatorio
+acuerdate de que mi examen es el viernes | recordar
+toma nota de que la clave del wifi es otra | recordar
+que te conte sobre el router | consultar
+que tengo para hoy | agenda
+tengo recordatorios | recordatorios
+que te queda por aprobar | pendientes
+hay algo esperando por mi | pendientes
+que hice ayer | historial
+que abri esta mañana | historial
+que hicimos el lunes | historial
+abre lo que tenia abierto ayer | rehacer_dia
+haz lo mismo que ayer | rehacer_dia
+
+# --- libros y estudio ---
+que tienes en la biblioteca | libros
+ensename los libros que tienes | libros
+ponme a estudiar | examen
+hazme un test de git | examen
+como voy con lo que estudio | progreso
+sigue con la lectura | seguir_leyendo
+resumeme ese capitulo | resumir
+un ejemplito porfa | ejemplo
+
+# --- programación ---
+mira a ver si mi codigo tiene errores | revisar_codigo
+por que no me compila esto | revisar_codigo
+llevame donde esta el fallo | ir_al_error
+que proyectos tengo hechos | proyectos
+quiero hacer un proyecto nuevo | crear_proyecto
+
+# --- conversación ---
+como te sientes hoy | charla/estado
+que tal tu dia | charla/estado
+mil gracias | charla/gracias
+te debo una | charla/gracias
+me voy a la cama | charla/adios
+chao aris | charla/adios
+tu quien eres | charla/quien
+que puedes hacer por mi | ayuda
+no te escuche bien | repetir
+dilo otra vez | repetir
+cuales son tus dudas | dudas
+callate un momento | callar
+para ya de hablar | callar
+lo que te enseñe | habilidades
+
+# --- no son órdenes: cuento cosas, opino, pienso en voz alta ---
+creo que el bucle no termina nunca | nada
+mañana tengo que ir a la universidad temprano | nada
+el profe de redes explica muy rapido | nada
+estoy probando una cosa en php | nada
+me salio un error raro en la linea quince | nada
+la variable no cambia de valor | nada
+hoy no he hecho nada productivo | nada
+que sueño tengo | nada
+mi primo me pidio que le arreglara la pc | nada
+el internet esta lentisimo | nada
+prefiero el cafe sin azucar | nada
+la practica de bases de datos es para el lunes | nada
+asdf jkl | nada
+mmm a ver | nada

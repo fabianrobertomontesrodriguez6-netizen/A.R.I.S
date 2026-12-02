@@ -1,0 +1,116 @@
+{
+  "music": true,
+  "musicVolume": 0.25,
+  "voice": true,
+  "screenRecording": false,
+  "config": {
+    "id": "ARIS · LOS DICCIONARIOS",
+    "accent": "#c084fc",
+    "accent2": "#38bdf8",
+    "musicFile": "music/short4.mp3",
+    "voice": {
+      "file": "voz/los-diccionarios.wav",
+      "endsAt": 26.28
+    },
+    "scenes": [
+      {
+        "type": "hook",
+        "kicker": "PYTHON",
+        "title": "Los diccionarios en 30 segundos",
+        "seconds": 4.0667
+      },
+      {
+        "type": "hook",
+        "kicker": "DEFINICIÓN",
+        "title": "¿Qué son?",
+        "seconds": 2.8667
+      },
+      {
+        "type": "code",
+        "filename": "ejemplo.py",
+        "code": ">>> eng2sp = dict()\n>>> print(eng2sp)",
+        "seconds": 10.2,
+        "typingSeconds": 5.61
+      },
+      {
+        "type": "hook",
+        "kicker": "CLAVE",
+        "title": "¿Para qué sirve?",
+        "seconds": 6.1667
+      },
+      {
+        "type": "cta",
+        "title": "¿Te sirvió?",
+        "subtitle": "Fuente: Python para todos",
+        "seconds": 3.8667
+      }
+    ],
+    "captions": [
+      {
+        "from": 0.3,
+        "to": 2.05,
+        "text": "¿Sabes qué son los diccionarios?"
+      },
+      {
+        "from": 2.05,
+        "to": 3.9,
+        "text": "Te lo explico en treinta segundos."
+      },
+      {
+        "from": 4.25,
+        "to": 5.82,
+        "text": "Un *diccionario* es como una lista,"
+      },
+      {
+        "from": 5.82,
+        "to": 6.75,
+        "text": "pero más general."
+      },
+      {
+        "from": 7.1,
+        "to": 8.18,
+        "text": "Mira este ejemplo,"
+      },
+      {
+        "from": 8.18,
+        "to": 9.4,
+        "text": "sacado de tus libros."
+      },
+      {
+        "from": 9.4,
+        "to": 12.46,
+        "text": "Los *diccionarios* ordenados son como los diccionarios normales,"
+      },
+      {
+        "from": 12.46,
+        "to": 15.25,
+        "text": "pero tienen algunas capacidades adicionales relacionadas"
+      },
+      {
+        "from": 15.25,
+        "to": 16.96,
+        "text": "con las operaciones de ordenado."
+      },
+      {
+        "from": 17.31,
+        "to": 19.83,
+        "text": "Los *diccionarios* se encuentran a veces en otros"
+      },
+      {
+        "from": 19.83,
+        "to": 23.11,
+        "text": "lenguajes como \"memorias asociativas\" o \"arreglos asociativos\"."
+      },
+      {
+        "from": 23.46,
+        "to": 25.2,
+        "text": "Guárdalo para cuando lo necesites,"
+      },
+      {
+        "from": 25.2,
+        "to": 26.28,
+        "text": "y sígueme para más."
+      }
+    ]
+  }
+}

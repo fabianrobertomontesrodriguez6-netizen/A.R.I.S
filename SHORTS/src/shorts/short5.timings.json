@@ -1,0 +1,105 @@
+{
+  "total": 31.22,
+  "segments": [
+    {
+      "scene": "hook",
+      "from": 0.3,
+      "to": 4.76,
+      "captions": [
+        {
+          "from": 0.3,
+          "to": 2.39,
+          "text": "¿Una petición por *cada tecla*?"
+        },
+        {
+          "from": 2.39,
+          "to": 3.39,
+          "text": "Lo estás *saturando*"
+        },
+        {
+          "from": 3.39,
+          "to": 4.76,
+          "text": "Se arregla con *7 líneas*"
+        }
+      ]
+    },
+    {
+      "scene": "lento",
+      "from": 5.11,
+      "to": 11.25,
+      "captions": [
+        {
+          "from": 5.11,
+          "to": 9.3,
+          "text": "Cada letra = *una llamada* a tu API"
+        },
+        {
+          "from": 9.3,
+          "to": 11.25,
+          "text": "8 letras... *8 peticiones*"
+        }
+      ]
+    },
+    {
+      "scene": "debounce",
+      "from": 11.6,
+      "to": 20.4,
+      "captions": [
+        {
+          "from": 11.6,
+          "to": 13.31,
+          "text": "La solución: *debounce*"
+        },
+        {
+          "from": 13.31,
+          "to": 16.54,
+          "text": "Espera a que *dejes de escribir*"
+        },
+        {
+          "from": 16.54,
+          "to": 18.4,
+          "text": "y solo entonces *llama*"
+        },
+        {
+          "from": 18.4,
+          "to": 20.4,
+          "text": "Con *300 ms* basta"
+        }
+      ]
+    },
+    {
+      "scene": "resultado",
+      "from": 20.75,
+      "to": 26.45,
+      "captions": [
+        {
+          "from": 20.75,
+          "to": 23.49,
+          "text": "De 8 peticiones a *solo 1*"
+        },
+        {
+          "from": 23.49,
+          "to": 26.45,
+          "text": "Menos carga, *app más rápida*"
+        }
+      ]
+    },
+    {
+      "scene": "cta",
+      "from": 26.8,
+      "to": 30.32,
+      "captions": [
+        {
+          "from": 26.8,
+          "to": 28.06,
+          "text": "*Guarda* este truco"
+        },
+        {
+          "from": 28.06,
+          "to": 30.32,
+          "text": "Sígueme para más *tips de frontend*"
+        }
+      ]
+    }
+  ]
+}

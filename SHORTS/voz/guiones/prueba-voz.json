@@ -1,0 +1,22 @@
+{
+  "_nota": "Generado por ARIS desde guiones-aris/prueba-voz.md",
+  "segments": [
+    {
+      "scene": "e0",
+      "chunks": [
+        {
+          "tts": "Esta es una prueba de mi voz clonada,",
+          "caption": "Esta es una prueba de mi voz clonada,"
+        },
+        {
+          "tts": "hecha sin internet,",
+          "caption": "hecha sin internet,"
+        },
+        {
+          "tts": "para un video de treinta segundos.",
+          "caption": "para un video de treinta segundos."
+        }
+      ]
+    }
+  ]
+}

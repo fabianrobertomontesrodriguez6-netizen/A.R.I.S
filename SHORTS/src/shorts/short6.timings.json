@@ -1,0 +1,115 @@
+{
+  "total": 35.54,
+  "segments": [
+    {
+      "scene": "hook",
+      "from": 0.3,
+      "to": 5.08,
+      "captions": [
+        {
+          "from": 0.3,
+          "to": 1.99,
+          "text": "¿Vas a aprender *React* o *Next*?"
+        },
+        {
+          "from": 1.99,
+          "to": 2.62,
+          "text": "*Espera.*"
+        },
+        {
+          "from": 2.62,
+          "to": 5.08,
+          "text": "Sin estas *3 cosas* vas a sufrir"
+        }
+      ]
+    },
+    {
+      "scene": "js",
+      "from": 5.43,
+      "to": 13.21,
+      "captions": [
+        {
+          "from": 5.43,
+          "to": 7.2,
+          "text": "*1.* JavaScript de verdad"
+        },
+        {
+          "from": 7.2,
+          "to": 9.24,
+          "text": "Funciones, arrays y *promesas*"
+        },
+        {
+          "from": 9.24,
+          "to": 10.67,
+          "text": "React *es* JavaScript"
+        },
+        {
+          "from": 10.67,
+          "to": 13.21,
+          "text": "Si no lo entiendes, *copias y pegas*"
+        }
+      ]
+    },
+    {
+      "scene": "htmlcss",
+      "from": 13.56,
+      "to": 21.98,
+      "captions": [
+        {
+          "from": 13.56,
+          "to": 16.14,
+          "text": "*2.* HTML y CSS"
+        },
+        {
+          "from": 16.14,
+          "to": 18.78,
+          "text": "Semántica, *flexbox* y *grid*"
+        },
+        {
+          "from": 18.78,
+          "to": 21.98,
+          "text": "Ninguna librería arregla una *mala maquetación*"
+        }
+      ]
+    },
+    {
+      "scene": "web",
+      "from": 22.33,
+      "to": 30.31,
+      "captions": [
+        {
+          "from": 22.33,
+          "to": 24.36,
+          "text": "*3.* Cómo funciona la web"
+        },
+        {
+          "from": 24.36,
+          "to": 27.36,
+          "text": "Peticiones, *cliente* y *servidor*"
+        },
+        {
+          "from": 27.36,
+          "to": 30.31,
+          "text": "Sin eso, Next es *magia negra*"
+        }
+      ]
+    },
+    {
+      "scene": "cta",
+      "from": 30.66,
+      "to": 34.64,
+      "captions": [
+        {
+          "from": 30.66,
+          "to": 32.14,
+          "text": "¿Cuál de las 3 *te falta*?"
+        },
+        {
+          "from": 32.14,
+          "to": 34.64,
+          "text": "Cuéntamelo en *comentarios* y sígueme"
+        }
+      ]
+    }
+  ]
+}

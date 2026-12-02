@@ -1,0 +1,33 @@
+# Clase 2: evaluación de las 15 skills, hablándole a ARIS como Fabián
+cuánto es 15 por ciento de 230
+calcula la raíz cuadrada de 144
+cuántos kilómetros son 26 millas
+convierte 100 dólares a euros
+30 grados celsius a fahrenheit
+pon un temporizador de 25 minutos
+qué recordatorios tengo
+borra el recordatorio del temporizador
+pon el cronómetro
+cuánto llevo
+para el cronómetro
+apunta en mis notas probar las skills nuevas de ARIS
+léeme mis notas
+a cuánto está el brillo
+qué canción suena
+haz una captura de pantalla
+qué tiempo hace en La Habana
+va a llover mañana en La Habana
+busca en internet cómo instalar docker en debian
+mis proyectos están en /media/rocko/NAILY/MAMA-FABIAN/PROYECTOS
+qué proyectos tengo
+de qué va el proyecto CoopLANDsII
+qué cambié hoy
+haz commit
+rechaza 1
+cómo uso tar
+qué hace el comando grep
+ejemplos de chmod
+hazme una búsqueda binaria en java
+ordenamiento burbuja en php
+cuéntame un chiste
+otro chiste

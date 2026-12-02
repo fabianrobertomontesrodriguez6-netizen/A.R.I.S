@@ -1,0 +1,52 @@
+# Segundo examen: frases que no se usaron para ajustar nada (2 dic 2026). Mide si ARIS generaliza.
+# No arregles fallos de aquí añadiendo la frase tal cual a EJEMPLOS ni a la gramática.
+me dices la hora porfa | hora
+a que estamos hoy | fecha
+abreme el chrome | abrir
+quiero escuchar musica en spotify | abrir
+cierra la terminal | cerrar
+ya no uso el editor, cierralo | cerrar
+sube un poco que no se oye | volumen/subir
+baja la musica que es muy tarde | volumen/bajar
+quitale el sonido a todo | volumen/silenciar
+como va la memoria del equipo | estado
+el disco esta lleno | nada
+busca mis apuntes de redes | buscar
+donde quedo el pdf del examen | buscar
+recuerdame sacar la basura en una hora | recordatorio
+avisame cuando sean las ocho | recordatorio
+apunta que la reunion es el jueves | recordar
+que sabes de mi hermano | consultar
+tengo algo pendiente de aprobar | pendientes
+que hice esta tarde | historial
+preguntame algo de python | examen
+cuantas preguntas he acertado | progreso
+resume el capitulo dos | resumir
+lee el libro pro git | leer_libro
+revisa el archivo main.py | revisar_codigo
+que proyectos hay | proyectos
+crea un proyecto en c llamado agenda | crear_proyecto
+hola buenas | saludo
+gracias por la ayuda | charla/gracias
+hasta mañana aris | charla/adios
+que tal andas | charla/estado
+estoy agotado | charla/*
+como me llamo yo | quien_soy
+dime mi nombre | quien_soy
+llamame capitan | trato
+escribeme un hola mundo en java | plantilla_codigo
+como se hace un bucle while en c | plantilla_codigo
+dame un ejemplo de clase en python | plantilla_codigo
+quita el modo avion | modo_avion
+repitelo por favor | repetir
+silencio un momento | callar
+que es un diccionario | definir
+quien fue alan turing | wikipedia
+mi perro se llama toby | nada
+estoy probando el microfono | nada
+el codigo ya funciona | nada
+anoche llovio mucho | nada
+ayer termine el proyecto | nada
+qwerty asdf | nada
+me gusta mucho linux | nada
+creo que hay un error en la linea diez | nada

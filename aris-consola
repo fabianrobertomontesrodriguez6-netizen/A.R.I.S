@@ -1,0 +1,13 @@
+#!/bin/sh
+# Lanzador de ARIS en consola:  ./aris-consola servir | chat | decir "frase" | escuchar | medir | correo | calendario
+# Usa el Python portátil de su carpeta (sistema/linux-x64/python): no hace falta instalar nada en el PC.
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+PY="$AQUI/sistema/linux-x64/python/bin/python3"
+if [ ! -x "$PY" ]; then
+    # Algunos PC montan el disco sin permiso de ejecución: el cargador del sistema lo arranca igual.
+    if [ -f "$PY" ] && [ -x /lib64/ld-linux-x86-64.so.2 ]; then
+        PYTHONPATH="$AQUI/core${PYTHONPATH:+:$PYTHONPATH}" exec /lib64/ld-linux-x86-64.so.2 "$PY" -m aris "$@"
+    fi
+    PY=python3
+fi
+PYTHONPATH="$AQUI/core${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m aris "$@"

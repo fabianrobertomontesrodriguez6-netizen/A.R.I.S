@@ -1,0 +1,581 @@
+"""Biblioteca: preguntar a los libros, leerlos, resumirlos y repasar con fichas."""
+import logging
+import os
+import re
+import threading
+
+from ..biblioteca import es_ingles, raiz, raices_consulta, solo_prosa
+from ..texto import clave, plano
+from .archivos import resolver_ruta
+from . import AMARILLO, ErrorHabilidad, Respuesta, habilidad
+
+log = logging.getLogger("aris")
+
+_CONTEXTO = re.compile(r"\s+(?:en|de|del|para|con) (?:git|github|python|c\+\+|c#|c sharp|linux|bash|"
+                       r"la terminal|programacion|java ?script)$", re.I)
+
+
+def bib(ctx, con_libros=True):
+    if not ctx.biblioteca:
+        raise ErrorHabilidad("No tengo biblioteca configurada.")
+    if con_libros and not ctx.biblioteca.libros():
+        raise ErrorHabilidad(f"Todavía no tengo libros. Copia PDF, EPUB, TXT o DOCX en "
+                             f"{ctx.biblioteca.carpeta} y di «actualiza la biblioteca».")
+    return ctx.biblioteca
+
+
+def cita(d):
+    partes = [f"«{d['titulo']}»"]
+    if d.get("capitulo"):
+        partes.append(d["capitulo"])
+    if d.get("pagina"):
+        partes.append(f"página {d['pagina']}")
+    return ", ".join(partes)
+
+
+def _completa(c):
+    return c["frase"] + (" " + c["extra"] if c.get("extra") else "")
+
+
+def presentar(ctx, resultados, intro=None, vacio="No encontré nada sobre eso en tus libros."):
+    if not resultados:
+        return Respuesta(vacio)
+    ctx.lectura = {"resultados": resultados, "i": 0}
+    ctx.modo = "libros"
+    return mostrar(ctx, 0, intro)
+
+
+def mostrar(ctx, i, intro=None):
+    rs = ctx.lectura["resultados"]
+    c = rs[i]
+    ctx.lectura["i"] = i
+    ctx.pasaje = c
+    lineas = ([intro] if intro else []) + [_completa(c), f"— {cita(c)}"]
+    if i + 1 < len(rs):
+        otro = rs[i + 1]
+        lineas += ["", f"También: {otro['frase']}", f"— {cita(otro)}"]
+    quedan = len(rs) - i - 1
+    lineas += ["", ("Di «otro» para más pasajes, " if quedan else "Di ")
+               + "«léelo» para leerlo entero o «ábrelo» para ir al libro."]
+    return Respuesta("\n".join(lineas), voz=f"{intro + ' ' if intro else ''}Según {c['titulo']}: {_completa(c)}")
+
+
+# --- componer una respuesta ---------------------------------------------------------
+
+_SOBRA = [
+    (re.compile(r"\s*\((?:ver|véase|vea|vease|see|cf\.|consulte?)\b[^)]*\)", re.I), ""),
+    (re.compile(r"\s*\[\d+(?:[,\-–]\s*\d+)*\]"), ""),                         # notas [1]
+    (re.compile(r"^\s*(?:\d+(?:\.\d+)+\.?|\d+(?=[A-ZÁÉÍÓÚÑ])|[-•*·▪]|(?:Nota|Note|Consejo|Tip|Importante)\s*:)\s*",
+                re.I), ""),
+    (re.compile(r"\s*(?:Figura|Figure|Tabla|Table|Ejemplo|Listado)\s+\d+(?:[.\-]\d+)*\.?\s.*$"), ""),
+    (re.compile(r"\s+"), " "),
+]
+_DESCARTE = re.compile(r"^(?:Figura|Figure|Tabla|Table|Listado|Capítulo|Chapter|Sección)\s+\d", re.I)
+_CONECTORES = ["Además, ", "También ", "Por otra parte, "]
+
+
+def pulir(frase):
+    """Una frase de libro lista para decirla: sin notas, pies de figura ni viñetas."""
+    f = frase
+    for patron, cambio in _SOBRA:
+        f = patron.sub(cambio, f)
+    f = f.strip(" ,;")
+    if not f or _DESCARTE.match(f):
+        return ""
+    if f.endswith(":"):
+        f = f[:-1] + "."
+    elif f[-1] not in ".!?»\")":
+        f += "."
+    return f[0].upper() + f[1:]
+
+
+_PROPIOS = set("""python git github gitlab linux windows mac macos unix java javascript php sql html css
+debian ubuntu bash vim emacs django flask numpy tkinter""".split())
+_YA_CONECTA = re.compile(r"^(?:además|también|tambien|por (?:lo )?tanto|por otra parte|por otro lado|sin embargo|"
+                         r"aunque|así|asi|en cambio|por ejemplo|es decir|o sea|luego|entonces|de hecho)\b", re.I)
+
+
+def _minuscula(f):
+    """Para unir frases con un conector: «Una rama…» -> «una rama…», pero no «Git» ni «HTTP»."""
+    w = re.sub(r"\W", "", f.split(" ", 1)[0])
+    if len(w) > 1 and w[1:].islower() and clave(w) not in _PROPIOS:
+        return f[0].lower() + f[1:]
+    return f
+
+
+def _ancla(consulta):
+    """Palabras con contenido de la pregunta: una frase que no nombra ninguna no entra en la respuesta."""
+    from ..biblioteca import VACIAS
+    return {raiz(w) for w in clave(consulta).split() if len(w) >= 3 and w not in VACIAS}
+
+
+_COMUNES = set("""el la los las un una unos unas este esta estos estas ese esa eso esto en con para por
+cuando si se lo al del como cada todo toda todos todas otro otra algunos algunas no hay es son puede
+pueden también además así aunque mientras desde hasta sin sobre entre tras según ya dicho dicha""".split())
+
+
+def unir(ctx, anterior, texto, n=1):
+    """`texto` como continuación de `anterior`: si el redactor (red neuronal entrenada con tus libros)
+    está seguro, elige el conector; si no, se alternan los de siempre."""
+    redactor = getattr(ctx, "redactor", None)
+    if redactor:
+        try:
+            conector = redactor.conector(anterior, texto)
+            if conector is not None:
+                return conector + _minuscula(texto)
+        except Exception:
+            log.exception("fallo en el redactor")
+    return _CONECTORES[(n - 1) % len(_CONECTORES)] + _minuscula(texto)
+
+
+def componer(ctx, consulta, resultados, intro=None, vacio="No encontré nada sobre eso en tus libros.",
+             maximo=3, minimo_sentido=0.45, admite=None):
+    """Respuesta redactada con las mejores frases de varios pasajes: sin repetir ideas, limpias y
+    unidas con conectores. Cada idea sale literal de tus libros; al final, de dónde."""
+    if not resultados:
+        return Respuesta(vacio)
+    cands = []
+    for c in resultados[:8]:
+        texto = pulir(_completa(c))
+        if texto:
+            cands.append((c, texto))
+    if not cands:
+        return presentar(ctx, resultados, intro, vacio)
+    sentido = ctx.biblioteca.sentido if ctx.biblioteca else None
+    # Relevancia de cada frase y parecido entre ellas (para no decir dos veces lo mismo).
+    if sentido:
+        vs = sentido.vectores([consulta] + [t for _, t in cands])
+        rel = [float(x) for x in vs[1:] @ vs[0]]
+        entre = vs[1:] @ vs[1:].T
+    else:
+        rel = [1.0 / (1 + 0.25 * i) for i in range(len(cands))]
+        bolsas = [set(clave(t).split()) for _, t in cands]
+        entre = [[len(a & b) / (len(a | b) or 1) for b in bolsas] for a in bolsas]
+    espanol = [not es_ingles(t) for _, t in cands]
+    ancla = _ancla(consulta)
+    nombra = [bool(ancla & {raiz(w) for w in clave(t).split()}) for _, t in cands]
+    elegidas = [0]
+    tope = rel[0]
+    while len(elegidas) < maximo:
+        mejor, puntos = None, -9.0
+        for i in range(1, len(cands)):
+            if i in elegidas or (any(espanol) and not espanol[i]) or (ancla and not nombra[i]) \
+                    or (admite and not admite(cands[i][1])):
+                continue
+            repetida = max(float(entre[i][j]) for j in elegidas)
+            if repetida > (0.82 if sentido else 0.6) or rel[i] < tope - 0.15 \
+                    or rel[i] < (minimo_sentido if sentido else 0.3):
+                continue
+            p = 0.7 * rel[i] - 0.3 * repetida
+            if p > puntos:
+                mejor, puntos = i, p
+        if mejor is None:
+            break
+        elegidas.append(mejor)
+    partes, fuentes = [], []
+    for n, i in enumerate(elegidas):
+        c, texto = cands[i]
+        if n == 0:
+            partes.append(texto)
+        elif _YA_CONECTA.match(texto):
+            partes.append(texto)
+        elif c["titulo"] != cands[elegidas[0]][0]["titulo"]:
+            partes.append(f"Según «{c['titulo']}», {_minuscula(texto)}")
+        else:
+            partes.append(unir(ctx, cands[elegidas[n - 1]][1], texto, n))
+        if cita(c) not in fuentes:
+            fuentes.append(cita(c))
+    # «otro» sigue por los pasajes que no he usado; «léelo» y «ábrelo», por el primero.
+    usados = [cands[i][0] for i in elegidas]
+    resto = [c for c in resultados if c not in usados]
+    ctx.lectura = {"resultados": usados + resto, "i": len(usados) - 1}
+    ctx.modo = "libros"
+    ctx.pasaje = usados[0]
+    cuerpo = " ".join(partes)
+    pantalla = ([intro] if intro else []) + [cuerpo, "", "Fuentes: " + "; ".join(fuentes) + ".", "",
+               "Di «léelo» para el pasaje completo" + (", «otro» para más" if resto else "")
+               + ", «dame un ejemplo» o pregúntame «¿y en…?»."]
+    return Respuesta("\n".join(pantalla), voz=(intro + " " if intro else "") + cuerpo)
+
+
+# --- preguntar ----------------------------------------------------------------
+
+def _tema(ctx, intencion, tema):
+    """Lo que estamos hablando, para entender «¿y en PHP?», «dame un ejemplo», «¿por qué?»."""
+    ctx.ultima_intencion, ctx.tema_actual = intencion, tema
+
+
+@habilidad("libros_buscar", "preguntar a tus libros", "cómo creo una rama en git", requiere=True)
+def libros_buscar(ctx, pregunta):
+    b = bib(ctx)
+    _tema(ctx, "libros_buscar", pregunta)
+    return componer(ctx, pregunta, b.responder(pregunta))
+
+
+def _a_wikipedia(ctx, tema, intro=None):
+    from .saber import responder_wiki
+    try:
+        return responder_wiki(ctx, tema, intro)
+    except Exception:            # sin Wikipedia, o falla: me quedo con lo de los libros
+        return None
+
+
+def _flojo(tema, c):
+    """¿La mejor frase de los libros ni siquiera nombra el tema?"""
+    palabras = [w for w in clave(_CONTEXTO.sub("", tema)).split() if len(w) >= 4] or clave(tema).split()
+    texto = clave(c["frase"] + " " + (c.get("extra") or ""))
+    return c.get("cobertura_frase", 1.0) < 0.6 or not any(raiz(w) in texto or w in texto for w in palabras)
+
+
+@habilidad("definir", "explicar un concepto con tus libros", "qué es una tupla", requiere=True)
+def definir(ctx, tema):
+    tema = tema.strip(" .,")
+    try:
+        b = bib(ctx)
+    except ErrorHabilidad:
+        r = _a_wikipedia(ctx, tema) if getattr(ctx, "wikipedia", None) else None
+        if r:
+            return r
+        raise
+    if clave(tema) in ("eso", "esto") and ctx.pasaje:
+        return leer(ctx)
+    termino = _CONTEXTO.sub("", tema).strip()
+    defs = b.definicion(termino)
+    respuestas = b.responder(f"qué es {tema}", tema=termino)
+    vistas, todas = set(), []
+    # Definición exacta; luego las mejores frases si definen el término; si no, términos
+    # parecidos ("rama git" para «rama»), que suelen ser mejores que una frase cualquiera.
+    exactas = [d for d in defs if d["exacta"]] + _del_mapa(ctx, b, termino)
+    parecidas = [d for d in defs if not d["exacta"]]
+    t = re.escape(clave(termino))
+    define = respuestas and re.search(rf"\b{t}(?: \w+){{0,2}} (?:es|son) ", clave(respuestas[0]["frase"]))
+    orden = exactas + (respuestas + parecidas if define else parecidas + respuestas)
+    for c in orden:
+        if c["frase"] not in vistas:
+            vistas.add(c["frase"])
+            todas.append(c)
+    todas.sort(key=lambda c: es_ingles(c["frase"]))     # lo que está en inglés, al final
+    if getattr(ctx, "wikipedia", None) and not exactas and (not todas or _flojo(tema, todas[0])):
+        r = _a_wikipedia(ctx, tema, intro=None if not todas else "En tus libros no hay nada claro; según la Wikipedia:")
+        if r:
+            return r
+    _tema(ctx, "definir", tema)
+    # Para completar la definición, solo frases que hablen del término como tal
+    # («la lista…», no «la lista de correo…»).
+    k = re.escape(clave(termino).split()[0]) if clave(termino) else None
+
+    def admite(t):
+        return not k or bool(re.search(rf"\b{k}\w{{0,2}}\b(?! de\b| del\b)", clave(t)))
+    return componer(ctx, f"qué es {tema}", todas, vacio=f"No encontré nada sobre «{tema}» en tus libros.",
+                    maximo=2, minimo_sentido=0.5, admite=admite)
+
+
+def _del_mapa(ctx, b, termino):
+    """Frases «X es un Y» del mapa de conceptos: suelen ser la mejor definición que hay en los libros,
+    primero las de los libros que prefieres."""
+    mapa = getattr(ctx, "mapa", None)
+    if not mapa:
+        return []
+    try:
+        filas = [f for f in mapa.que_es(termino) if f.get("fragmento")]
+    except Exception:
+        return []
+    from ..conceptos import nodo
+    filas = [f for f in filas if f["ks"] == nodo(termino)]        # «lista», no «lista de correo»
+    salida, vistas = [], set()
+    for f in filas:
+        d = b.fragmento(f["fragmento"])
+        if d and f["frase"] not in vistas:
+            vistas.add(f["frase"])
+            salida.append(dict(d, frase=f["frase"], extra=None, cobertura_frase=1.0, exacta=True))
+    salida.sort(key=lambda d: (-d.get("prioridad", 1.0), es_ingles(d["frase"])))
+    return salida[:3]
+
+
+@habilidad("libros_tema", "decir qué libros tratan un tema", "qué libros hablan de expresiones regulares",
+           requiere=True)
+def libros_tema(ctx, tema):
+    temas = bib(ctx).temas(tema)
+    _tema(ctx, "libros_tema", tema)
+    if not temas:
+        return f"Ningún libro trata «{tema}»."
+    return f"Hablan de {tema}:\n" + "\n".join(
+        f"- «{t}» ({n} {'pasaje' if n == 1 else 'pasajes'})" for t, n in temas)
+
+
+def responder_dudosa(ctx, t):
+    """Último recurso cuando no entiendo una pregunta: buscarla en los libros."""
+    if not ctx.biblioteca or not ctx.biblioteca.libros():
+        return None
+    if len(raices_consulta(t)) < 1:
+        return None
+    rs = ctx.biblioteca.responder(t)
+    if not rs or rs[0]["cobertura_frase"] < 0.6:
+        return None
+    _tema(ctx, "libros_buscar", t)
+    return componer(ctx, t, rs, intro="No es una orden que conozca, pero en tus libros encontré esto:")
+
+
+# --- navegar --------------------------------------------------------------------
+
+@habilidad("mas", "mostrar otro resultado", "otro")
+def mas(ctx):
+    if ctx.modo == "examen":
+        return examen(ctx, ctx.examen_tema)
+    if ctx.modo == "dudas":
+        from .saber import siguiente_duda
+        return siguiente_duda(ctx, "Vale, la dejo para otro día.", "saltada")
+    if not ctx.lectura:
+        raise ErrorHabilidad("No hay nada más que mostrar.")
+    i = ctx.lectura["i"] + 1
+    if i >= len(ctx.lectura["resultados"]):
+        raise ErrorHabilidad("No hay más pasajes. Prueba a preguntarlo de otra forma.")
+    return mostrar(ctx, i)
+
+
+def _leer_fragmento(ctx, d, intro=""):
+    ctx.pasaje = d
+    texto = d["texto"]
+    voz = solo_prosa(texto) or "Este pasaje es código; está en pantalla."
+    return Respuesta(f"{intro}{cita(d)}\n\n{texto}\n\nDi «sigue leyendo» para continuar.",
+                     voz=voz)
+
+
+@habilidad("leer", "leer el pasaje completo", "léelo")
+def leer(ctx):
+    if not ctx.pasaje:
+        raise ErrorHabilidad("No tengo ningún pasaje abierto. Pregúntame algo antes.")
+    if ctx.pasaje.get("wiki"):
+        from .saber import leer_wiki
+        return leer_wiki(ctx)
+    return _leer_fragmento(ctx, ctx.biblioteca.fragmento(ctx.pasaje["id"]))
+
+
+@habilidad("seguir_leyendo", "seguir leyendo el libro", "sigue leyendo")
+def seguir_leyendo(ctx):
+    if not ctx.pasaje:
+        raise ErrorHabilidad("No estoy leyendo nada. Di «lee el libro …» o pregúntame algo.")
+    if ctx.pasaje.get("wiki"):
+        raise ErrorHabilidad("De la Wikipedia solo tengo la introducción, y ya te la he leído.")
+    siguiente = ctx.biblioteca.vecino(ctx.pasaje)
+    if not siguiente:
+        raise ErrorHabilidad("Se acabó el libro.")
+    return _leer_fragmento(ctx, siguiente)
+
+
+def _un_libro(ctx, titulo):
+    libros = bib(ctx).buscar_libro(titulo)
+    if not libros:
+        raise ErrorHabilidad(f"No tengo ningún libro llamado «{titulo}». Di «qué libros tienes».")
+    if len(libros) > 1:
+        raise ErrorHabilidad("¿Cuál de estos?\n" + "\n".join(f"- {l['titulo']}" for l in libros))
+    return libros[0]
+
+
+@habilidad("leer_libro", "leerte un libro desde el principio", "lee el libro python para todos",
+           requiere=True)
+def leer_libro(ctx, titulo):
+    libro = _un_libro(ctx, titulo)
+    b = ctx.biblioteca
+    # Salta portada e índice: primer pasaje con bastante prosa.
+    for orden in range(0, 60):
+        f = b._q("SELECT id FROM fragmentos WHERE libro = ? AND orden = ?", (libro["id"], orden))
+        if not f:
+            break
+        d = b.fragmento(f[0]["id"])
+        if len(solo_prosa(d["texto"]).split()) >= 60:
+            return _leer_fragmento(ctx, d, intro="Empiezo a leer. ")
+    raise ErrorHabilidad("No encontré texto para leer en ese libro.")
+
+
+@habilidad("abrir_libro", "abrir el libro en la página del pasaje", "ábrelo", accion=True)
+def abrir_libro(ctx, titulo=None):
+    if titulo:
+        libro, pagina, linea = _un_libro(ctx, titulo), None, None
+    elif ctx.pasaje and ctx.pasaje.get("wiki"):
+        raise ErrorHabilidad("Eso es de la Wikipedia sin conexión: di «léelo» y te lo muestro aquí.")
+    elif ctx.pasaje:
+        libro = ctx.pasaje
+        pagina, linea = ctx.pasaje.get("pagina"), ctx.pasaje.get("linea")
+    else:
+        raise ErrorHabilidad("¿Qué libro abro? Di «abre el libro …».")
+    ruta, formato = libro["ruta"], libro["formato"]
+    if not os.path.exists(ruta):
+        raise ErrorHabilidad(f"El archivo ya no está en {ruta}.")
+    if formato == "pdf" and pagina and ctx.sistema.existe("okular"):
+        ctx.sistema.lanzar(["okular", "-p", str(pagina), ruta])
+        return f"Abriendo «{libro['titulo']}» en la página {pagina}."
+    if linea and ctx.sistema.existe("kate"):
+        ctx.sistema.lanzar(["kate", "-l", str(linea), ruta])
+        return f"Abriendo «{libro['titulo']}» en la línea {linea}."
+    ctx.sistema.lanzar(["xdg-open", ruta])
+    return f"Abriendo «{libro['titulo']}»."
+
+
+# --- resumir ----------------------------------------------------------------------
+
+def _lista_resumen(titulo, frases):
+    if not frases:
+        raise ErrorHabilidad("No encontré texto suficiente para resumir.")
+    return Respuesta(titulo + "\n" + "\n".join(f"- {f}" for f in frases), voz=" ".join(frases))
+
+
+@habilidad("resumir", "resumir un capítulo, un libro o un tema", "resume el capítulo 5 del tutorial")
+def resumir(ctx, que=""):
+    b = bib(ctx)
+    k = clave(que)
+    k = re.sub(r"^(?:el|la|lo|los|las) ", "", k)
+    if k in ("", "eso", "esto", "lo", "capitulo", "este capitulo", "ese capitulo", "lo anterior"):
+        if not ctx.pasaje or not ctx.pasaje.get("capitulo"):
+            raise ErrorHabilidad("¿Qué resumo? Di por ejemplo «resume el capítulo 3 del tutorial».")
+        d = ctx.pasaje
+        return _lista_resumen(f"Resumen de {d['capitulo']} («{d['titulo']}»):",
+                              b.resumir_capitulo(d["libro"], d["capitulo"]))
+    m = re.match(r"^capitulo (?P<cap>.+?)(?: (?:del|de) (?:libro )?(?P<libro>.+))?$", k)
+    if m:
+        if m["libro"]:
+            libro = _un_libro(ctx, m["libro"])
+        elif ctx.pasaje:
+            libro = {"id": ctx.pasaje["libro"], "titulo": ctx.pasaje["titulo"]}
+        else:
+            raise ErrorHabilidad("¿De qué libro? Di «resume el capítulo 3 del tutorial».")
+        cap = b.capitulo(libro["id"], m["cap"])
+        if not cap:
+            raise ErrorHabilidad(f"No encontré el capítulo «{m['cap']}» en «{libro['titulo']}».")
+        return _lista_resumen(f"Resumen de {cap} («{libro['titulo']}»):",
+                              b.resumir_capitulo(libro["id"], cap))
+    m = re.match(r"^libro (?P<libro>.+)$", k)
+    libros = b.buscar_libro(m["libro"] if m else k)
+    if len(libros) == 1:
+        libro = libros[0]
+        caps = b.capitulos(libro["id"])
+        indice = ""
+        if caps:
+            indice = f"\n\nTiene {len(caps)} secciones; las primeras:\n" + "\n".join(
+                f"- {c}" for c in caps[:10])
+        r = _lista_resumen(f"De qué trata «{libro['titulo']}»:", b.resumir_libro(libro["id"]))
+        return Respuesta(r + indice, voz=r.voz)
+    return _lista_resumen(f"Lo que dicen tus libros sobre {que}:", b.resumir_tema(que))
+
+
+# --- catálogo ------------------------------------------------------------------------
+
+@habilidad("libros", "listar tus libros", "qué libros tienes")
+def libros(ctx):
+    b = bib(ctx, con_libros=False)
+    ls = b.libros()
+    if not ls:
+        return (f"Todavía no tengo libros. Copia PDF, EPUB, TXT o DOCX en {b.carpeta} "
+                "y di «actualiza la biblioteca».")
+    return Respuesta(f"Tengo {len(ls)} libros:\n" + "\n".join(
+        f"- {l['titulo']} ({l['fragmentos']} pasajes)" for l in ls)
+        + f"\n\nPara darme más, cópialos en {b.carpeta}.",
+        voz=f"Tengo {len(ls)} libros: " + ", ".join(l["titulo"] for l in ls) + ".")
+
+
+@habilidad("libros_actualizar", "leer los libros nuevos de la biblioteca", "actualiza la biblioteca")
+def libros_actualizar(ctx):
+    b = bib(ctx, con_libros=False)
+    b.sincronizar_en_fondo()
+    return f"Reviso {b.carpeta}; te aviso de cada libro nuevo que lea."
+
+
+def _preparar_ruta(ctx, ruta):
+    return resolver_ruta(ctx, ruta)
+
+
+@habilidad("libro_anadir", "aprenderme un libro o documento", "añade el libro /ruta/al/libro.pdf",
+           requiere=True)
+def libro_anadir(ctx, ruta):
+    b = bib(ctx, con_libros=False)
+    real = resolver_ruta(ctx, ruta)
+    if os.path.isdir(real) or os.path.splitext(real)[1].lower() not in (".pdf", ".epub", ".txt", ".md",
+                                                                      ".rst", ".docx", ".html", ".htm"):
+        raise ErrorHabilidad("Solo sé leer PDF, EPUB, TXT, Markdown, DOCX y HTML.")
+
+    def trabajar():
+        try:
+            titulo, n, _ = b.anadir(real)
+            b.al_avisar(f"He leído «{titulo}» ({n} pasajes). Ya puedes preguntarme por él.")
+        except Exception as e:
+            b.al_avisar(f"No pude leer {os.path.basename(real)}: {e}")
+
+    threading.Thread(target=trabajar, daemon=True).start()
+    return f"Leyendo {os.path.basename(real)}; te aviso cuando termine."
+
+
+@habilidad("libro_prioridad", "dar prioridad a un libro en las respuestas", "prefiere el libro pro git",
+           requiere=True, accion=True)
+def libro_prioridad(ctx, titulo, prioridad):
+    libro = _un_libro(ctx, titulo)
+    ctx.biblioteca.priorizar(libro["id"], prioridad)
+    if prioridad > 1:
+        return f"Daré prioridad a «{libro['titulo']}» cuando busque respuestas."
+    return f"«{libro['titulo']}» vuelve a tener prioridad normal."
+
+
+@habilidad("libro_quitar", "olvidar un libro", "olvida el libro pro git", nivel=AMARILLO, requiere=True)
+def libro_quitar(ctx, titulo):
+    libro = _un_libro(ctx, titulo)
+    ctx.biblioteca.quitar(libro["id"], ignorar=True)
+    return f"He olvidado «{libro['titulo']}». El archivo sigue en su sitio."
+
+
+# --- repaso -----------------------------------------------------------------------------
+
+def _acierto(respuesta, termino):
+    a = re.sub(r"^(?:creo que |pues |es |son |el |la |los |las |un |una )+", "", clave(respuesta))
+    b = clave(termino)
+    if not a:
+        return False
+    if a == b or (len(b) >= 3 and b in a) or (len(a) >= max(3, int(len(b) * 0.7)) and a in b):
+        return True
+    ra = {raiz(p) for p in a.split()}
+    rb = {raiz(p) for p in b.split()}
+    return bool(rb) and rb <= ra
+
+
+@habilidad("examen", "hacerte preguntas para repasar", "pregúntame sobre git")
+def examen(ctx, tema=None):
+    b = bib(ctx)
+    tarjeta = b.tarjeta(tema)
+    if not tarjeta:
+        raise ErrorHabilidad(f"No encontré conceptos para repasar{' sobre ' + tema if tema else ''}.")
+    ctx.examen, ctx.examen_tema, ctx.modo = tarjeta, tema, "examen"
+    if tema:
+        _tema(ctx, "examen", tema)
+    fuente = tarjeta["fuente"]
+    return Respuesta(f"¿Qué es esto?\n«{tarjeta['pista']}»\n— {cita(fuente)}\n\n"
+                     "Responde, o di «no sé».",
+                     voz=f"¿Qué es esto? {tarjeta['pista'].replace('____', 'esto')}")
+
+
+def calificar_respuesta(ctx, texto):
+    t = ctx.examen
+    ctx.examen = None
+    ok = _acierto(texto, t["termino"])
+    caja = ctx.biblioteca.calificar(t["id"], ok)
+    if ok:
+        dias = 2 ** (caja - 1)
+        return f"¡Correcto! Es «{t['termino']}». Te lo vuelvo a preguntar en {dias} " \
+               f"{'día' if dias == 1 else 'días'}. Di «otra» para seguir."
+    return f"No. Era «{t['termino']}». Te lo repregunto pronto. Di «otra» para seguir."
+
+
+@habilidad("examen_rendirse", "decirte la respuesta del repaso", "no sé")
+def examen_rendirse(ctx):
+    if not ctx.examen:
+        raise ErrorHabilidad("No te he preguntado nada. Di «pregúntame» para repasar.")
+    t = ctx.examen
+    ctx.examen = None
+    ctx.biblioteca.calificar(t["id"], False)
+    return f"Era «{t['termino']}»: {t['definicion']}\nDi «otra» para seguir."
+
+
+@habilidad("progreso", "contarte cómo vas con el repaso", "cómo voy")
+def progreso(ctx):
+    p = bib(ctx).progreso()
+    if not p["n"]:
+        return "Todavía no hemos repasado nada. Di «pregúntame» para empezar."
+    return (f"Has repasado {p['n']} conceptos: {p['a']} aciertos y {p['e']} fallos. "
+            f"{p['dominadas']} ya los dominas.")

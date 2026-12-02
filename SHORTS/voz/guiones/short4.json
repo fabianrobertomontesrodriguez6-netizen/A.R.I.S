@@ -1,0 +1,50 @@
+{
+  "_nota": "tts = lo que pronuncia la voz (con respelling fonético para términos en inglés); caption = lo que se lee en pantalla (*palabra* = resaltada).",
+  "tail": 1.3,
+  "segments": [
+    {
+      "scene": "hook",
+      "chunks": [
+        {"tts": "¿Tienes tus api kis escritas en el código?", "caption": "¿Tus *API keys* en el código?"},
+        {"tts": "Para.", "caption": "*Para.*"},
+        {"tts": "Te las pueden robar en minutos.", "caption": "Te las roban en *minutos*"}
+      ]
+    },
+    {
+      "scene": "peligro",
+      "chunks": [
+        {"tts": "Si subes esa clave a Guitjab,", "caption": "Si subes esa clave a *GitHub*..."},
+        {"tts": "hay bots que la encuentran en minutos,", "caption": "los *bots* la encuentran"},
+        {"tts": "y la factura la pagas tú.", "caption": "y la factura la pagas *tú*"}
+      ]
+    },
+    {
+      "scene": "env",
+      "chunks": [
+        {"tts": "La solución: guárdala en un archivo punto env,", "caption": "Guárdala en un archivo *.env*"},
+        {"tts": "y añade ese archivo al guitignór.", "caption": "y añádelo al *.gitignore*"}
+      ]
+    },
+    {
+      "scene": "seguro",
+      "chunks": [
+        {"tts": "En tu código, léela desde las variables de entorno,", "caption": "Léela con *process.env*"},
+        {"tts": "y si no existe, que falle al arrancar.", "caption": "Si no existe, que *falle* al arrancar"}
+      ]
+    },
+    {
+      "scene": "check",
+      "chunks": [
+        {"tts": "Así, Guit ignora el secreto,", "caption": "Git *ignora* el secreto"},
+        {"tts": "y tu aplicación lo lee del entorno.", "caption": "y tu app lo lee del *entorno*"}
+      ]
+    },
+    {
+      "scene": "cta",
+      "chunks": [
+        {"tts": "Comparte esto con tu equipo,", "caption": "Compártelo con tu *equipo*"},
+        {"tts": "y sígueme para más.", "caption": "y *sígueme* para más"}
+      ]
+    }
+  ]
+}

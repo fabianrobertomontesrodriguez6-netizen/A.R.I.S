@@ -1,0 +1,82 @@
+{
+  "_nota": "Generado por ARIS desde guiones-aris/los-diccionarios.md",
+  "segments": [
+    {
+      "scene": "e0",
+      "chunks": [
+        {
+          "tts": "¿Sabes qué son los diccionarios?",
+          "caption": "¿Sabes qué son los diccionarios?"
+        },
+        {
+          "tts": "Te lo explico en treinta segundos.",
+          "caption": "Te lo explico en treinta segundos."
+        }
+      ]
+    },
+    {
+      "scene": "e1",
+      "chunks": [
+        {
+          "tts": "Un diccionario es como una lista,",
+          "caption": "Un *diccionario* es como una lista,"
+        },
+        {
+          "tts": "pero más general.",
+          "caption": "pero más general."
+        }
+      ]
+    },
+    {
+      "scene": "e2",
+      "chunks": [
+        {
+          "tts": "Mira este ejemplo,",
+          "caption": "Mira este ejemplo,"
+        },
+        {
+          "tts": "sacado de tus libros.",
+          "caption": "sacado de tus libros."
+        },
+        {
+          "tts": "Los diccionarios ordenados son como los diccionarios normales,",
+          "caption": "Los *diccionarios* ordenados son como los diccionarios normales,"
+        },
+        {
+          "tts": "pero tienen algunas capacidades adicionales relacionadas",
+          "caption": "pero tienen algunas capacidades adicionales relacionadas"
+        },
+        {
+          "tts": "con las operaciones de ordenado.",
+          "caption": "con las operaciones de ordenado."
+        }
+      ]
+    },
+    {
+      "scene": "e3",
+      "chunks": [
+        {
+          "tts": "Los diccionarios se encuentran a veces en otros",
+          "caption": "Los *diccionarios* se encuentran a veces en otros"
+        },
+        {
+          "tts": "lenguajes como \"memorias asociativas\" o \"arreglos asociativos\".",
+          "caption": "lenguajes como \"memorias asociativas\" o \"arreglos asociativos\"."
+        }
+      ]
+    },
+    {
+      "scene": "e4",
+      "chunks": [
+        {
+          "tts": "Guárdalo para cuando lo necesites,",
+          "caption": "Guárdalo para cuando lo necesites,"
+        },
+        {
+          "tts": "y sígueme para más.",
+          "caption": "y sígueme para más."
+        }
+      ]
+    }
+  ]
+}

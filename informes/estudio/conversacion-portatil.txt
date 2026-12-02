@@ -1,0 +1,9 @@
+# ARIS portátil: memoria, libros, correo y proyectos desde su carpeta
+hola
+cómo me llamo
+qué libros tienes
+qué es una tupla
+¿tengo correos nuevos?
+qué tengo hoy
+de qué va el proyecto CoopLANDsII
+qué quedó pendiente

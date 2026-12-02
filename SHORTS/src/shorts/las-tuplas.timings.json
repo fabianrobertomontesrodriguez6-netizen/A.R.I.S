@@ -1,0 +1,110 @@
+{
+  "total": 27.17,
+  "segments": [
+    {
+      "scene": "e0",
+      "from": 0.3,
+      "to": 3.9,
+      "captions": [
+        {
+          "from": 0.3,
+          "to": 1.9,
+          "text": "¿Sabes qué son las tuplas?"
+        },
+        {
+          "from": 1.9,
+          "to": 3.9,
+          "text": "Te lo explico en treinta segundos."
+        }
+      ]
+    },
+    {
+      "scene": "e1",
+      "from": 4.25,
+      "to": 9.17,
+      "captions": [
+        {
+          "from": 4.25,
+          "to": 6.86,
+          "text": "Una *tupla* es una secuencia de valores separados"
+        },
+        {
+          "from": 6.86,
+          "to": 9.17,
+          "text": "por comas dentro de un par de paréntesis."
+        }
+      ]
+    },
+    {
+      "scene": "e2",
+      "from": 9.52,
+      "to": 18.69,
+      "captions": [
+        {
+          "from": 9.52,
+          "to": 10.88,
+          "text": "Fíjate en este ejemplo."
+        },
+        {
+          "from": 10.88,
+          "to": 13.08,
+          "text": "Si el argumento es una secuencia (cadena,"
+        },
+        {
+          "from": 13.08,
+          "to": 13.64,
+          "text": "lista,"
+        },
+        {
+          "from": 13.64,
+          "to": 14.34,
+          "text": "o *tupla*),"
+        },
+        {
+          "from": 14.34,
+          "to": 16.35,
+          "text": "el resultado de la llamada a tuple es"
+        },
+        {
+          "from": 16.35,
+          "to": 18.69,
+          "text": "una tupla con los elementos de la secuencia."
+        }
+      ]
+    },
+    {
+      "scene": "e3",
+      "from": 19.04,
+      "to": 22.83,
+      "captions": [
+        {
+          "from": 19.04,
+          "to": 21.25,
+          "text": "Las *tuplas* vacías se construyen mediante"
+        },
+        {
+          "from": 21.25,
+          "to": 22.83,
+          "text": "un par de paréntesis vacío."
+        }
+      ]
+    },
+    {
+      "scene": "e4",
+      "from": 23.18,
+      "to": 26.24,
+      "captions": [
+        {
+          "from": 23.18,
+          "to": 25.06,
+          "text": "Guárdalo para cuando lo necesites,"
+        },
+        {
+          "from": 25.06,
+          "to": 26.24,
+          "text": "y sígueme para más."
+        }
+      ]
+    }
+  ]
+}

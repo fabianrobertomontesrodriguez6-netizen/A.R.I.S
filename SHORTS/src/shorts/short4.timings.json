@@ -1,0 +1,117 @@
+{
+  "total": 30.13,
+  "segments": [
+    {
+      "scene": "hook",
+      "from": 0.3,
+      "to": 4.5,
+      "captions": [
+        {
+          "from": 0.3,
+          "to": 2.4,
+          "text": "¿Tus *API keys* en el código?"
+        },
+        {
+          "from": 2.4,
+          "to": 2.88,
+          "text": "*Para.*"
+        },
+        {
+          "from": 2.88,
+          "to": 4.5,
+          "text": "Te las roban en *minutos*"
+        }
+      ]
+    },
+    {
+      "scene": "peligro",
+      "from": 4.85,
+      "to": 10.63,
+      "captions": [
+        {
+          "from": 4.85,
+          "to": 6.69,
+          "text": "Si subes esa clave a *GitHub*..."
+        },
+        {
+          "from": 6.69,
+          "to": 9.0,
+          "text": "los *bots* la encuentran"
+        },
+        {
+          "from": 9.0,
+          "to": 10.63,
+          "text": "y la factura la pagas *tú*"
+        }
+      ]
+    },
+    {
+      "scene": "env",
+      "from": 10.98,
+      "to": 16.26,
+      "captions": [
+        {
+          "from": 10.98,
+          "to": 14.0,
+          "text": "Guárdala en un archivo *.env*"
+        },
+        {
+          "from": 14.0,
+          "to": 16.26,
+          "text": "y añádelo al *.gitignore*"
+        }
+      ]
+    },
+    {
+      "scene": "seguro",
+      "from": 16.61,
+      "to": 22.15,
+      "captions": [
+        {
+          "from": 16.61,
+          "to": 19.74,
+          "text": "Léela con *process.env*"
+        },
+        {
+          "from": 19.74,
+          "to": 22.15,
+          "text": "Si no existe, que *falle* al arrancar"
+        }
+      ]
+    },
+    {
+      "scene": "check",
+      "from": 22.5,
+      "to": 25.8,
+      "captions": [
+        {
+          "from": 22.5,
+          "to": 24.0,
+          "text": "Git *ignora* el secreto"
+        },
+        {
+          "from": 24.0,
+          "to": 25.8,
+          "text": "y tu app lo lee del *entorno*"
+        }
+      ]
+    },
+    {
+      "scene": "cta",
+      "from": 26.15,
+      "to": 28.83,
+      "captions": [
+        {
+          "from": 26.15,
+          "to": 27.69,
+          "text": "Compártelo con tu *equipo*"
+        },
+        {
+          "from": 27.69,
+          "to": 28.83,
+          "text": "y *sígueme* para más"
+        }
+      ]
+    }
+  ]
+}

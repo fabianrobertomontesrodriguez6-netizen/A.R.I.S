@@ -1,0 +1,105 @@
+{
+  "total": 27.18,
+  "segments": [
+    {
+      "scene": "e0",
+      "from": 0.3,
+      "to": 3.9,
+      "captions": [
+        {
+          "from": 0.3,
+          "to": 2.05,
+          "text": "¿Sabes qué son los diccionarios?"
+        },
+        {
+          "from": 2.05,
+          "to": 3.9,
+          "text": "Te lo explico en treinta segundos."
+        }
+      ]
+    },
+    {
+      "scene": "e1",
+      "from": 4.25,
+      "to": 6.75,
+      "captions": [
+        {
+          "from": 4.25,
+          "to": 5.82,
+          "text": "Un *diccionario* es como una lista,"
+        },
+        {
+          "from": 5.82,
+          "to": 6.75,
+          "text": "pero más general."
+        }
+      ]
+    },
+    {
+      "scene": "e2",
+      "from": 7.1,
+      "to": 16.96,
+      "captions": [
+        {
+          "from": 7.1,
+          "to": 8.18,
+          "text": "Mira este ejemplo,"
+        },
+        {
+          "from": 8.18,
+          "to": 9.4,
+          "text": "sacado de tus libros."
+        },
+        {
+          "from": 9.4,
+          "to": 12.46,
+          "text": "Los *diccionarios* ordenados son como los diccionarios normales,"
+        },
+        {
+          "from": 12.46,
+          "to": 15.25,
+          "text": "pero tienen algunas capacidades adicionales relacionadas"
+        },
+        {
+          "from": 15.25,
+          "to": 16.96,
+          "text": "con las operaciones de ordenado."
+        }
+      ]
+    },
+    {
+      "scene": "e3",
+      "from": 17.31,
+      "to": 23.11,
+      "captions": [
+        {
+          "from": 17.31,
+          "to": 19.83,
+          "text": "Los *diccionarios* se encuentran a veces en otros"
+        },
+        {
+          "from": 19.83,
+          "to": 23.11,
+          "text": "lenguajes como \"memorias asociativas\" o \"arreglos asociativos\"."
+        }
+      ]
+    },
+    {
+      "scene": "e4",
+      "from": 23.46,
+      "to": 26.28,
+      "captions": [
+        {
+          "from": 23.46,
+          "to": 25.2,
+          "text": "Guárdalo para cuando lo necesites,"
+        },
+        {
+          "from": 25.2,
+          "to": 26.28,
+          "text": "y sígueme para más."
+        }
+      ]
+    }
+  ]
+}

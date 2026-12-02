@@ -1,0 +1,43 @@
+{
+  "_nota": "tts = lo que pronuncia la voz (con respelling fonético para términos en inglés); caption = lo que se lee en pantalla (*palabra* = resaltada).",
+  "segments": [
+    {
+      "scene": "hook",
+      "chunks": [
+        {"tts": "¿Tu buscador hace una petición por cada tecla?", "caption": "¿Una petición por *cada tecla*?"},
+        {"tts": "Lo estás saturando.", "caption": "Lo estás *saturando*"},
+        {"tts": "Se arregla con siete líneas.", "caption": "Se arregla con *7 líneas*"}
+      ]
+    },
+    {
+      "scene": "lento",
+      "chunks": [
+        {"tts": "Mira: cada letra que escribe el usuario dispara una llamada a tu API.", "caption": "Cada letra = *una llamada* a tu API"},
+        {"tts": "Ocho letras, ocho peticiones.", "caption": "8 letras... *8 peticiones*"}
+      ]
+    },
+    {
+      "scene": "debounce",
+      "chunks": [
+        {"tts": "La solución se llama dibáuns.", "caption": "La solución: *debounce*"},
+        {"tts": "Es una función que espera a que el usuario deje de escribir,", "caption": "Espera a que *dejes de escribir*"},
+        {"tts": "y solo entonces hace la llamada.", "caption": "y solo entonces *llama*"},
+        {"tts": "Con trescientos milisegundos basta.", "caption": "Con *300 ms* basta"}
+      ]
+    },
+    {
+      "scene": "resultado",
+      "chunks": [
+        {"tts": "El resultado: de ocho peticiones, a solo una.", "caption": "De 8 peticiones a *solo 1*"},
+        {"tts": "Menos carga en tu servidor, y una app más rápida.", "caption": "Menos carga, *app más rápida*"}
+      ]
+    },
+    {
+      "scene": "cta",
+      "chunks": [
+        {"tts": "Guarda este truco,", "caption": "*Guarda* este truco"},
+        {"tts": "y sígueme para más tips de front end.", "caption": "Sígueme para más *tips de frontend*"}
+      ]
+    }
+  ]
+}

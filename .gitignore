@@ -1,0 +1,14 @@
+# Solo el código y los textos de ARIS. Lo grande o lo personal se queda fuera del repo.
+/ARIS
+/ui/bin/
+/ui/obj/
+/ui/publicado/
+/sistema/
+/datos/
+/Biblioteca/
+/SHORTS/node_modules/
+/SHORTS/out/
+/SHORTS/public/
+/.claude/
+__pycache__/
+*.pyc

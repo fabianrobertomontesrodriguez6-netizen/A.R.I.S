@@ -1,0 +1,30 @@
+{
+  "name": "shorts",
+  "version": "1.0.0",
+  "description": "Shorts verticales 1080x1920 con Remotion",
+  "scripts": {
+    "dev": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "render:short3": "remotion render src/index.ts Short3 out/short3.mp4",
+    "render:short4": "remotion render src/index.ts Short4 out/short4.mp4",
+    "render:short5": "remotion render src/index.ts Short5 out/short5.mp4",
+    "render:short6": "remotion render src/index.ts Short6 out/short6.mp4",
+    "render:all": "npm run render:short3 && npm run render:short4 && npm run render:short5 && npm run render:short6",
+    "voz": "../sistema/linux-x64/python-voz/bin/python3 voz/generar_voz.py"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@remotion/cli": "^4.0.548",
+    "@remotion/studio": "4.0.548",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}

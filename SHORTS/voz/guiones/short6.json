@@ -1,0 +1,45 @@
+{
+  "_nota": "tts = lo que pronuncia la voz (con respelling fonético para términos en inglés); caption = lo que se lee en pantalla (*palabra* = resaltada).",
+  "segments": [
+    {
+      "scene": "hook",
+      "chunks": [
+        {"tts": "¿Vas a aprender Riact o Next?", "caption": "¿Vas a aprender *React* o *Next*?"},
+        {"tts": "Espera.", "caption": "*Espera.*"},
+        {"tts": "Si no dominas estas tres cosas, vas a sufrir.", "caption": "Sin estas *3 cosas* vas a sufrir"}
+      ]
+    },
+    {
+      "scene": "js",
+      "chunks": [
+        {"tts": "Uno: Yávascript de verdad.", "caption": "*1.* JavaScript de verdad"},
+        {"tts": "Funciones, arreglos y promesas.", "caption": "Funciones, arrays y *promesas*"},
+        {"tts": "Riact es Yávascript:", "caption": "React *es* JavaScript"},
+        {"tts": "si no lo entiendes, solo copias y pegas.", "caption": "Si no lo entiendes, *copias y pegas*"}
+      ]
+    },
+    {
+      "scene": "htmlcss",
+      "chunks": [
+        {"tts": "Dos: hache te eme ele, y ce ese ese.", "caption": "*2.* HTML y CSS"},
+        {"tts": "Etiquetas semánticas, flexbox y grid.", "caption": "Semántica, *flexbox* y *grid*"},
+        {"tts": "Ninguna librería arregla una mala maquetación.", "caption": "Ninguna librería arregla una *mala maquetación*"}
+      ]
+    },
+    {
+      "scene": "web",
+      "chunks": [
+        {"tts": "Tres: cómo funciona la web.", "caption": "*3.* Cómo funciona la web"},
+        {"tts": "Peticiones, respuestas, cliente y servidor.", "caption": "Peticiones, *cliente* y *servidor*"},
+        {"tts": "Sin eso, Next te va a parecer magia negra.", "caption": "Sin eso, Next es *magia negra*"}
+      ]
+    },
+    {
+      "scene": "cta",
+      "chunks": [
+        {"tts": "¿Cuál de las tres te falta?", "caption": "¿Cuál de las 3 *te falta*?"},
+        {"tts": "Cuéntamelo en los comentarios, y sígueme para más.", "caption": "Cuéntamelo en *comentarios* y sígueme"}
+      ]
+    }
+  ]
+}

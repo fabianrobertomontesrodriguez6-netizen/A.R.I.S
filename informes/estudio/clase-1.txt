@@ -1,0 +1,4 @@
+# Clase 1: el profesor le pide a ARIS que aprenda con lo de GitHub
+hola
+importa las guías de programación
+aprende de los datos de github

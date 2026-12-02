@@ -1,0 +1,86 @@
+{
+  "_nota": "Generado por ARIS desde guiones-aris/las-tuplas.md",
+  "segments": [
+    {
+      "scene": "e0",
+      "chunks": [
+        {
+          "tts": "¿Sabes qué son las tuplas?",
+          "caption": "¿Sabes qué son las tuplas?"
+        },
+        {
+          "tts": "Te lo explico en treinta segundos.",
+          "caption": "Te lo explico en treinta segundos."
+        }
+      ]
+    },
+    {
+      "scene": "e1",
+      "chunks": [
+        {
+          "tts": "Una tupla es una secuencia de valores separados",
+          "caption": "Una *tupla* es una secuencia de valores separados"
+        },
+        {
+          "tts": "por comas dentro de un par de paréntesis.",
+          "caption": "por comas dentro de un par de paréntesis."
+        }
+      ]
+    },
+    {
+      "scene": "e2",
+      "chunks": [
+        {
+          "tts": "Fíjate en este ejemplo.",
+          "caption": "Fíjate en este ejemplo."
+        },
+        {
+          "tts": "Si el argumento es una secuencia (cadena,",
+          "caption": "Si el argumento es una secuencia (cadena,"
+        },
+        {
+          "tts": "lista,",
+          "caption": "lista,"
+        },
+        {
+          "tts": "o tupla),",
+          "caption": "o *tupla*),"
+        },
+        {
+          "tts": "el resultado de la llamada a tiupl es",
+          "caption": "el resultado de la llamada a tuple es"
+        },
+        {
+          "tts": "una tupla con los elementos de la secuencia.",
+          "caption": "una tupla con los elementos de la secuencia."
+        }
+      ]
+    },
+    {
+      "scene": "e3",
+      "chunks": [
+        {
+          "tts": "Las tuplas vacías se construyen mediante",
+          "caption": "Las *tuplas* vacías se construyen mediante"
+        },
+        {
+          "tts": "un par de paréntesis vacío.",
+          "caption": "un par de paréntesis vacío."
+        }
+      ]
+    },
+    {
+      "scene": "e4",
+      "chunks": [
+        {
+          "tts": "Guárdalo para cuando lo necesites,",
+          "caption": "Guárdalo para cuando lo necesites,"
+        },
+        {
+          "tts": "y sígueme para más.",
+          "caption": "y sígueme para más."
+        }
+      ]
+    }
+  ]
+}

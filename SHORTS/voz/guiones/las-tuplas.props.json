@@ -1,0 +1,121 @@
+{
+  "music": true,
+  "musicVolume": 0.25,
+  "voice": true,
+  "screenRecording": false,
+  "config": {
+    "id": "ARIS · LAS TUPLAS",
+    "accent": "#f472b6",
+    "accent2": "#fbbf24",
+    "musicFile": "music/short3.mp3",
+    "voice": {
+      "file": "voz/las-tuplas.wav",
+      "endsAt": 26.24
+    },
+    "scenes": [
+      {
+        "type": "hook",
+        "kicker": "PYTHON",
+        "title": "Las tuplas en 30 segundos",
+        "seconds": 4.0667
+      },
+      {
+        "type": "hook",
+        "kicker": "DEFINICIÓN",
+        "title": "¿Qué son?",
+        "seconds": 5.2667
+      },
+      {
+        "type": "code",
+        "filename": "ejemplo.py",
+        "code": ">>> u = t, (1, 2, 3, 4, 5)\n>>> u",
+        "seconds": 9.5333,
+        "typingSeconds": 5.243
+      },
+      {
+        "type": "hook",
+        "kicker": "CLAVE",
+        "title": "¿Para qué sirve?",
+        "seconds": 4.1333
+      },
+      {
+        "type": "cta",
+        "title": "¿Te sirvió?",
+        "subtitle": "Fuente: Python para todos",
+        "seconds": 4.1667
+      }
+    ],
+    "captions": [
+      {
+        "from": 0.3,
+        "to": 1.9,
+        "text": "¿Sabes qué son las tuplas?"
+      },
+      {
+        "from": 1.9,
+        "to": 3.9,
+        "text": "Te lo explico en treinta segundos."
+      },
+      {
+        "from": 4.25,
+        "to": 6.86,
+        "text": "Una *tupla* es una secuencia de valores separados"
+      },
+      {
+        "from": 6.86,
+        "to": 9.17,
+        "text": "por comas dentro de un par de paréntesis."
+      },
+      {
+        "from": 9.52,
+        "to": 10.88,
+        "text": "Fíjate en este ejemplo."
+      },
+      {
+        "from": 10.88,
+        "to": 13.08,
+        "text": "Si el argumento es una secuencia (cadena,"
+      },
+      {
+        "from": 13.08,
+        "to": 13.64,
+        "text": "lista,"
+      },
+      {
+        "from": 13.64,
+        "to": 14.34,
+        "text": "o *tupla*),"
+      },
+      {
+        "from": 14.34,
+        "to": 16.35,
+        "text": "el resultado de la llamada a tuple es"
+      },
+      {
+        "from": 16.35,
+        "to": 18.69,
+        "text": "una tupla con los elementos de la secuencia."
+      },
+      {
+        "from": 19.04,
+        "to": 21.25,
+        "text": "Las *tuplas* vacías se construyen mediante"
+      },
+      {
+        "from": 21.25,
+        "to": 22.83,
+        "text": "un par de paréntesis vacío."
+      },
+      {
+        "from": 23.18,
+        "to": 25.06,
+        "text": "Guárdalo para cuando lo necesites,"
+      },
+      {
+        "from": 25.06,
+        "to": 26.24,
+        "text": "y sígueme para más."
+      }
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "total": 33.08,
+  "segments": [
+    {
+      "scene": "hook",
+      "from": 0.3,
+      "to": 5.18,
+      "captions": [
+        {
+          "from": 0.3,
+          "to": 2.08,
+          "text": "¿Un *commit* que no debías?"
+        },
+        {
+          "from": 2.08,
+          "to": 2.83,
+          "text": "*Tranquilo.*"
+        },
+        {
+          "from": 2.83,
+          "to": 5.18,
+          "text": "Se deshace *sin perder nada*"
+        }
+      ]
+    },
+    {
+      "scene": "reset",
+      "from": 5.53,
+      "to": 12.01,
+      "captions": [
+        {
+          "from": 5.53,
+          "to": 7.57,
+          "text": "Usa *git reset --soft*"
+        },
+        {
+          "from": 7.57,
+          "to": 9.07,
+          "text": "Deshace el *último commit*"
+        },
+        {
+          "from": 9.07,
+          "to": 12.01,
+          "text": "y tus cambios *siguen ahí*"
+        }
+      ]
+    },
+    {
+      "scene": "revert",
+      "from": 12.36,
+      "to": 21.04,
+      "captions": [
+        {
+          "from": 12.36,
+          "to": 14.74,
+          "text": "¿Ya hiciste *push*? No uses reset"
+        },
+        {
+          "from": 14.74,
+          "to": 17.32,
+          "text": "Reescribes la *historia* del equipo"
+        },
+        {
+          "from": 17.32,
+          "to": 18.66,
+          "text": "Mejor usa *git revert*"
+        },
+        {
+          "from": 18.66,
+          "to": 21.04,
+          "text": "Un commit nuevo que *deshace* el anterior"
+        }
+      ]
+    },
+    {
+      "scene": "historial",
+      "from": 21.39,
+      "to": 28.07,
+      "captions": [
+        {
+          "from": 21.39,
+          "to": 24.98,
+          "text": "El commit malo queda *revertido*"
+        },
+        {
+          "from": 24.98,
+          "to": 26.55,
+          "text": "La historia queda *intacta*"
+        },
+        {
+          "from": 26.55,
+          "to": 28.07,
+          "text": "y nadie sufre *conflictos*"
+        }
+      ]
+    },
+    {
+      "scene": "cta",
+      "from": 28.42,
+      "to": 32.18,
+      "captions": [
+        {
+          "from": 28.42,
+          "to": 30.35,
+          "text": "Guárdalo para tu próxima *emergencia*"
+        },
+        {
+          "from": 30.35,
+          "to": 32.18,
+          "text": "Sígueme para más *trucos de Git*"
+        }
+      ]
+    }
+  ]
+}
