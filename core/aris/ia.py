@@ -26,6 +26,7 @@ from . import config
 from .texto import plano
 
 log = logging.getLogger("aris")
+logging.getLogger("httpx").setLevel(logging.WARNING)      # el SDK de Groq apunta cada petición: no hace falta
 RUTA_CLAVE = os.path.join(config.DATOS, "groq.json")
 CARPETA = os.path.join(config.DATOS_PROYECTO, "ia")
 CACHE = os.path.join(CARPETA, "entrenamiento.json")
