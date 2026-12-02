@@ -31,6 +31,9 @@ CARPETA = os.path.join(config.DATOS_PROYECTO, "ia")
 CACHE = os.path.join(CARPETA, "entrenamiento.json")
 URL = "https://api.groq.com/openai/v1/chat/completions"
 MODELO = "openai/gpt-oss-120b"          # Apache 2.0: se puede entrenar con sus respuestas
+# Si el proyecto de Groq bloquea uno («blocked at the project level»), se prueba el siguiente.
+MODELOS = [MODELO, "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+_usable = None                          # el primero que funcionó en esta ejecución
 POR_ETIQUETA = 12                       # frases nuevas por orden (para no ahogar tus propios ejemplos)
 POR_PETICION = 8                        # órdenes por petición (la capa gratuita limita peticiones por minuto)
 PAUSA = 2.5                             # segundos entre peticiones
@@ -92,30 +95,54 @@ def preguntar(mensajes, temperatura=0.4, maximo=1500, json_pedido=False, abrir=N
 
 
 def _con_sdk(clave, modelo, mensajes, temperatura, maximo, json_pedido):
+    """Prueba el modelo guardado y, si el proyecto lo bloquea, los siguientes de MODELOS."""
+    global _usable
     import groq
+    candidatos = list(dict.fromkeys([m for m in (_usable, modelo) if m] + MODELOS))
+    for i, m in enumerate(candidatos):
+        try:
+            texto = _una(groq, clave, m, mensajes, temperatura, maximo, json_pedido)
+            if m != _usable:
+                log.info("ia: uso el modelo %s de Groq", m)
+            _usable = m
+            return texto
+        except (groq.PermissionDeniedError, groq.NotFoundError) as e:
+            if i + 1 < len(candidatos):
+                log.info("ia: el modelo %s no está disponible (%s); pruebo otro", m, _mensaje(e)[:80])
+                continue
+            raise SinIA("Tu proyecto de Groq no deja usar ninguno de mis modelos (" + ", ".join(candidatos) +
+                        "). Actívalos en console.groq.com/settings/project/limits.") from None
+
+
+def modelo_actual():
+    return _usable or MODELO
+
+
+def _una(groq, clave, modelo, mensajes, temperatura, maximo, json_pedido):
     cliente = groq.Groq(api_key=clave, timeout=60, max_retries=2)      # reintenta solo los 429 y 5xx
     extra = {}
     if json_pedido:
         extra["response_format"] = {"type": "json_object"}
     if "gpt-oss" in modelo:
         extra["reasoning_effort"] = "low"       # que gaste los tokens en responder, no en pensar
+    elif "qwen" in modelo:
+        extra["reasoning_format"] = "hidden"    # sin su razonamiento interno en la respuesta
     try:
         r = cliente.chat.completions.create(model=modelo, messages=mensajes, temperature=temperatura,
                                             max_completion_tokens=maximo, **extra)
+    except (groq.PermissionDeniedError, groq.NotFoundError):
+        raise                                   # quien llama prueba otro modelo
     except groq.AuthenticationError as e:
         raise SinIA(f"Groq dice que la clave no es válida ({_mensaje(e)}). Crea otra en console.groq.com/keys y "
                     "guárdala con «./aris-consola groq».") from None
-    except groq.PermissionDeniedError as e:
-        raise SinIA(f"Groq no deja usar ese modelo o bloquea la conexión ({_mensaje(e)}).") from None
-    except groq.NotFoundError as e:
-        raise SinIA(f"Groq no tiene el modelo «{modelo}» ({_mensaje(e)}).") from None
     except groq.RateLimitError as e:
         raise SinIA(f"Llegué al límite gratuito de Groq por ahora ({_mensaje(e)}); lo intento más tarde.") from None
     except (groq.APIConnectionError, groq.APITimeoutError):
         raise SinIA("No pude conectar con Groq (¿sin internet?).") from None
     except groq.APIStatusError as e:
         raise SinIA(f"Groq respondió con un error ({e.status_code}: {_mensaje(e)}).") from None
-    return (r.choices[0].message.content or "").strip()
+    texto = r.choices[0].message.content or ""
+    return re.sub(r"<think>.*?</think>", "", texto, flags=re.S).strip()
 
 
 def _mensaje(e):
@@ -142,7 +169,7 @@ def responder(tema, abrir=None):
     codigo = re.search(r"```\w*\n(.+?)```", texto, re.S)
     titulo = tema.strip(" ?¿.").capitalize()[:90]
     return {"titulo": titulo, "url": "https://groq.com", "fuente": "IA (Groq)", "texto": texto,
-            "licencia": f"respuesta generada por {MODELO} (Apache 2.0)", "parrafos": parrafos,
+            "licencia": f"respuesta generada por {modelo_actual()} (Apache 2.0)", "parrafos": parrafos,
             "codigo": codigo.group(1) if codigo else None, "desambiguacion": False, "opciones": []}
 
 
@@ -203,7 +230,7 @@ def generar(nucleo, por_etiqueta=POR_ETIQUETA, abrir=None, al_avanzar=None):
             time.sleep(PAUSA)
     os.makedirs(CARPETA, exist_ok=True)
     with open(CACHE, "w", encoding="utf-8") as fh:
-        json.dump({"modelo": MODELO, "fecha": time.strftime("%Y-%m-%d %H:%M"), "tirados_por_examen": tirados,
+        json.dump({"modelo": modelo_actual(), "fecha": time.strftime("%Y-%m-%d %H:%M"), "tirados_por_examen": tirados,
                    "pares": pares}, fh, ensure_ascii=False)
     log.info("ia: %d frases nuevas de %d órdenes (%d tiradas por coincidir con el examen)", len(pares),
              len(etiquetas), tirados)
