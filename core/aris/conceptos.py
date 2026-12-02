@@ -12,7 +12,7 @@ from collections import defaultdict, deque
 from .biblioteca import es_ingles, frases, raiz
 from .texto import clave
 
-VERSION = "2"
+VERSION = "4"          # 4: acciones; 3: propiedades, capacidades, negaciones y causas (para redactar)
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS relaciones(
     id INTEGER PRIMARY KEY, sujeto TEXT NOT NULL, rel TEXT NOT NULL, objeto TEXT NOT NULL,
@@ -102,6 +102,93 @@ def extraer(frase):
     return salida
 
 
+# --- hechos para redactar: propiedades, capacidades y causas -----------------------------------------------
+# «Las tuplas son inmutables», «los números, las cadenas y las tuplas son inmutables, mientras que los
+# diccionarios son mutables», «las tuplas pueden usarse como claves», «las listas no pueden…», «X porque Y».
+
+_DET = r"(?:el|la|los|las|un|una|unos|unas)"
+_NP = r"(?P<s>[\w#+]+(?:\s+de\s+[\w#+]+)?)"
+_ADJ = (r"(?P<o>[a-záéíóúñü]{3,}(?:bles?|ados?|adas?|idos?|idas?|ales?|ivos?|ivas?|ntes?|osos?|osas?|icos?|icas?"
+        r"|entos?|entas?|ijos?|ijas?|eros?|eras?)|fijos?|fijas?|rápid[oa]s?|rapid[oa]s?|lent[oa]s?|únic[oa]s?"
+        r"|nuev[oa]s?|vací[oa]s?|vaci[oa]s?)")
+_ABRE = r"(?:^|,\s*|;\s*|\by\s+|\bmientras que\s+|\bpero\s+|\ben cambio,?\s+|\bque\s+|\bya que\s+|\bporque\s+)"
+_PROPIEDAD = re.compile(rf"{_ABRE}{_DET}\s+{_NP}\s+(?P<neg>no\s+)?(?:es|son)\s+(?:muy\s+|totalmente\s+|siempre\s+|"
+                        rf"completamente\s+)?{_ADJ}(?=\s*(?:[,.;:)]|$|\s(?:y|o|pero|porque|ya|mientras|lo|en|cuando|"
+                        rf"si|desde|una vez)\b))", re.I)
+_PUEDE = re.compile(rf"{_ABRE}{_DET}\s+{_NP}\s+(?P<neg>no\s+)?(?:se\s+)?(?:pueden?)\s+(?P<o>(?:ser\s+)?[a-záéíóúñ]+"
+                    rf"(?:se|rse)?(?:\s+[^,.;:()]{{0,60}})?)", re.I)
+# «…son inmutables y, por lo tanto, pueden usarse como claves»: la capacidad, sin repetir el sujeto
+_Y_PUEDE = re.compile(r"^\s*(?:,\s*)?y,?\s*(?P<porque>(?:por lo tanto|por eso|por ello|por consiguiente|así que|asi que),?\s*)?"
+                      r"(?P<neg>no\s+)?(?:se\s+)?pueden?\s+(?P<o>(?:ser\s+)?[a-záéíóúñ]+(?:se|rse)?(?:\s+[^,.;:()]{0,60})?)",
+                      re.I)
+_LISTA = re.compile(rf"((?:{_DET}\s+[\w#+]+(?:\s+de\s+[\w#+]+)?\s*,\s*)*{_DET}\s+[\w#+]+(?:\s+de\s+[\w#+]+)?)\s+y\s+$",
+                    re.I)
+_VERBOS_ACCION = (r"recorre|repite|ejecuta|devuelve|itera|evalúa|evalua|crea|termina|comprueba|recibe|modifica|"
+                  r"convierte|ordena|añade|anade|elimina|guarda|lee|escribe|muestra|imprime|calcula|compara|"
+                  r"se ejecuta|se repite|se usa|se utiliza|se detiene")
+_ACCION = re.compile(rf"^{_DET}\s+(?P<s>[\w#+]+(?:\s+[\w#+]+)?)\s+(?P<v>(?:{_VERBOS_ACCION})n?)\s+(?P<o>[^.;:]{{4,90}})",
+                     re.I)
+_CAUSAS = [
+    re.compile(r"^(?P<e>.{12,}?)\s*,?\s+(?:porque|ya que|puesto que|debido a que|dado que)\s+(?P<c>.{8,})$", re.I),
+    re.compile(r"^(?:debido a que|dado que|puesto que|como)\s+(?P<c>.{8,}?),\s+(?P<e>.{8,})$", re.I),
+    re.compile(r"^(?P<c>.{12,}?),?\s+(?:y,?\s+)?(?:por lo tanto|por eso|por ello|por consiguiente|así que),?\s+"
+               r"(?P<e>.{8,})$", re.I),
+    re.compile(r"^(?P<e>.{8,}?)\s+se debe(?:n)? a\s+(?P<c>.{6,})$", re.I),
+]
+
+
+def _sujetos(frase, m):
+    """El sujeto de la cláusula y, si cierra una enumeración («los números, las cadenas y las tuplas»), todos."""
+    sujetos = [m["s"]]
+    antes = re.sub(rf"{_DET}\s+$", "", frase[:m.start("s")], flags=re.I)
+    lista = _LISTA.search(antes) if re.search(r"\by\s+$", antes) else None
+    if lista:
+        for parte in reversed(lista.group(1).split(",")):
+            n = re.sub(rf"^\s*{_DET}\s+", "", parte.strip(), flags=re.I)
+            if n and n not in sujetos:
+                sujetos.insert(0, n)
+    return sujetos
+
+
+def extraer_hechos(frase):
+    """[(rel, sujeto, objeto)]: propiedad / no_propiedad / puede / no_puede / causa."""
+    salida = []
+    f = re.sub(r"\s+", " ", frase.strip())
+    for m in _PROPIEDAD.finditer(f):
+        rel = "no_propiedad" if m["neg"] else "propiedad"
+        for s in _sujetos(f, m):
+            if valida_sujeto(s):
+                salida.append((rel, _limpio(s), m["o"].lower()))
+                resto = _Y_PUEDE.match(f[m.end():])
+                if resto:
+                    vp = _limpio(resto["o"])
+                    salida.append(("no_puede" if resto["neg"] else "puede", _limpio(s), vp))
+                    if resto["porque"]:     # la propiedad es la causa de la capacidad
+                        from .gramatica import con_articulo, mayuscula
+                        quien = con_articulo(_limpio(s), pl=True)
+                        salida.append(("causa", mayuscula(f"{quien} {'no ' if resto['neg'] else ''}pueden {vp}"),
+                                       f"{quien} {'no ' if m['neg'] else ''}son {m['o'].lower()}"))
+    for m in _PUEDE.finditer(f):
+        s = m["s"]
+        if valida_sujeto(s):
+            salida.append(("no_puede" if m["neg"] else "puede", _limpio(s), _limpio(m["o"])))
+    m = _ACCION.match(f)
+    if m and valida_sujeto(m["s"]) and not re.search(r"\b(?:es|son|no)$", m["s"], re.I):
+        salida.append(("accion", _limpio(m["s"]), f"{m['v'].lower()} {_limpio(m['o'])}"))
+    if len(f) <= 260 and not any(r[0] == "causa" for r in salida):
+        for patron in _CAUSAS:
+            m = patron.match(f.rstrip("."))
+            if m and len(m["c"]) <= 180:
+                salida.append(("causa", m["e"].strip(" ,"), m["c"].strip(" ,")))
+                break
+    return salida
+
+
+def valida_sujeto(s):
+    ps = clave(s).split()
+    return bool(ps) and ps[0] not in _NO_SUJETO and not (_PALABRAS_VERBO & set(ps)) and len(s) >= 3
+
+
 def valida(s, o):
     s = re.sub(r"^(?:class|exception)\s+", "", s or "")
     ps, po = clave(s).split(), clave(re.sub(rf"^{_ART}", "", o or "", flags=re.I)).split()
@@ -138,6 +225,9 @@ class Mapa:
                     continue
                 for rel, s, o in extraer(fr):
                     filas.append((s, rel, o, nodo(s), nodo(o), nucleo(o), f["id"], fr, "libro"))
+                for rel, s, o in extraer_hechos(fr):
+                    ks = nodo(s) if rel != "causa" else " ".join(nodo(s).split()[:6])
+                    filas.append((s, rel, o, ks, nodo(o) if rel != "causa" else "", "", f["id"], fr, "libro"))
         for d in self._q("SELECT termino, definicion, fragmento FROM definiciones"):
             m = re.match(rf"^{_ART}{_OBJETO}", d["definicion"].strip(), re.I)
             termino = re.sub(r"^(?:class|exception)\s+", "", d["termino"])

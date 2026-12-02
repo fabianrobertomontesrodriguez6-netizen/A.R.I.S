@@ -112,6 +112,8 @@ def frase_basura(frase):
     k = clave(f)
     if not k:
         return "vacía"
+    if re.match(r"^(?:fuente|licencia|consultado por aris)\b", k):
+        return "es la ficha de la fuente, no el contenido"
     if f.endswith("?") or (f.startswith("¿") and f.rstrip(".").endswith("?")):
         return "es una pregunta, no una respuesta"
     if _RELLENO.search(k):

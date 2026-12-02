@@ -101,11 +101,14 @@ for _grupo in SINONIMOS:
 
 try:
     import snowballstemmer
-    _RAIZADOR = snowballstemmer.stemmer("spanish")
     RAIZADOR = "snowball-es"
+    _por_hilo = threading.local()       # el raizador no es seguro entre hilos (el mapa se hace en segundo plano)
 
     def _raiz(p):
-        return _RAIZADOR.stemWord(p)
+        r = getattr(_por_hilo, "raizador", None)
+        if r is None:
+            r = _por_hilo.raizador = snowballstemmer.stemmer("spanish")
+        return r.stemWord(p)
 except ImportError:      # sin el paquete: versión sencilla, peor pero funcional
     RAIZADOR = "simple-es"
     _SUFIJOS = sorted("""aciones acion amientos amiento imientos imiento amente mente idades
@@ -1004,6 +1007,11 @@ class Biblioteca:
                 for (fid, i, _), s_ in zip(lote, vs @ qv):
                     sim_frase[(fid, i)] = float(s_)
         for d in pasajes:
+            # Lo que aprendí de internet antes de refinar puede ser de otro tema: solo vale si su título trata
+            # de lo que preguntas («Día Internacional del Aire Limpio…» no responde «por qué el cielo es azul»).
+            m = re.match(r"^(.*) \((?:Wikipedia|DuckDuckGo)\)$", d.get("titulo") or "")
+            if m and not refinar.titulo_pertinente(pregunta, m.group(1)):
+                continue
             mejor = None
             lista = frases(d["texto"])
             for i, f in enumerate(lista):
@@ -1037,6 +1045,8 @@ class Biblioteca:
                 puntos += refinar.puntos(f, pregunta)    # otro lenguaje de programación, o encaja con «por qué»…
                 if mejor is None or puntos > mejor[0]:
                     extra = lista[i + 1] if largo < 18 and i + 1 < len(lista) else None
+                    if extra and refinar.frase_basura(extra):
+                        extra = None
                     mejor = (puntos, f, extra, cob)
             if mejor:
                 puntos, f, extra, cob = mejor

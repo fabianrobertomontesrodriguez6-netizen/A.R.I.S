@@ -238,6 +238,10 @@ def _tema(ctx, intencion, tema):
 def libros_buscar(ctx, pregunta):
     b = bib(ctx)
     _tema(ctx, "libros_buscar", pregunta)
+    from ..redactar import responder as redactar
+    r = redactar(ctx, pregunta)                 # «diferencia entre X e Y», «por qué…»: lo redacto yo con los hechos
+    if r:
+        return r
     rs = b.responder(pregunta)
     if not rs or rs[0].get("cobertura_frase", 1.0) < 0.6:      # mis libros no lo tienen claro: a internet
         from .saber import documentarse_auto
@@ -308,6 +312,12 @@ def definir(ctx, tema):
     termino = _CONTEXTO.sub("", tema).strip()
     m = _CONTEXTO.search(tema)
     lenguaje = m.group("ctx") if m else None
+    if not lenguaje:                            # lo redacto yo con los hechos de mis libros, si sé lo bastante
+        from ..redactar import responder_que_es
+        r = responder_que_es(ctx, singular(re.sub(r"^(?:el|la|los|las|un|una|unos|unas)\s+", "", termino, flags=re.I)))
+        if r:
+            _tema(ctx, "definir", tema)
+            return r
     defs, respuestas, exactas, parecidas, define = _buscar_definicion(ctx, b, termino, tema)
     # En plural («las tuplas») los libros casi nunca lo definen: un título de glosario («Tuplas: Los
     # elementos…») o «las tuplas además son…» no son definiciones. Si el singular tiene una frase que lo
@@ -403,6 +413,11 @@ def responder_dudosa(ctx, t):
         return None
     if len(raices_consulta(t)) < 1:
         return None
+    from ..redactar import responder as redactar
+    r = redactar(ctx, t)
+    if r:
+        _tema(ctx, "libros_buscar", t)
+        return r
     rs = ctx.biblioteca.responder(t)
     if not rs or rs[0]["cobertura_frase"] < 0.6:
         return None

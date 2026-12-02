@@ -1,7 +1,16 @@
 # Instrucciones para Claude: cómo continuar con ARIS
 
 Léelo entero al empezar una sesión nueva. El usuario es **Fabián** (escribe en español, sin tildes; quiere que
-ARIS le llame «Señor»). Al empezar, dile en una línea dónde lo dejaste (sección «Estado») y sigue.
+ARIS le llame «Señor»). Al empezar, dile en una línea dónde lo dejaste (sección «Estado») y sigue con la lista
+**«Para Claude»** del final de `tareas-diarias.md` (lo que vas a hacerle a ARIS, en orden; ARIS no la ejecuta).
+
+## Cómo se prueba (regla de Fabián, 2 dic ~18:20)
+
+- **Las pruebas se hacen con los archivos reales de ARIS y hablándole por el chat a la ARIS abierta**
+  (`informes/conversar.py`, ver abajo). Nada de copias de su base de datos, ni núcleos aparte, ni dar algo por bueno
+  porque pasan las pruebas automáticas (`core/tests` solo sirve para no romper lo que ya iba).
+- **Si algo se rompe al probarlo, se deshace lo que se cambió** (`git checkout -- <archivo>` o `git revert`), se
+  comprueba hablándole que vuelve a ir, y se apunta en el informe.
 
 ## Tu papel: eres SOLO el profesor de ARIS
 
@@ -10,7 +19,7 @@ ARIS le llame «Señor»). Al empezar, dile en una línea dónde lo dejaste (sec
   mano comandos que ella debería lanzar (render, voz…).
 - **Los commits del código de ARIS los haces tú** (decidido por Fabián, 2 dic ~18:00): rama de trabajo, commit al
   terminar cada cambio. Los commits que ARIS haga en proyectos de Fabián cuando él se lo pida son cosa de ella.
-- **Evaluar = hablarle a la ARIS abierta** por su socket, como la ventana:
+- **Evaluar = hablarle a la ARIS abierta** por su socket, como la ventana (`PAUSA=1` para ir más rápido):
   `sistema/linux-x64/python/bin/python3 informes/conversar.py <frases.txt>` (con `PRIVADO=1` si toca el correo:
   oculta el texto de los correos). Nunca des por bueno algo probado solo llamando funciones por dentro.
 - Objetivo de Fabián: que ARIS sustituya a la IA en la nube para su uso personal y de trabajo. **Filosofía:** ARIS
@@ -86,6 +95,13 @@ hora, minuto 17) y díselo a Fabián.
   y «por qué»/«diferencia» sin una causa o un contraste. Lo usan `biblioteca.responder`, `internet.documentar` y
   `saber.documentarse`; antes de guardar algo de internet, Groq lo repasa (solo sí/no). Lo descartado se apunta en
   `datos/usuario/descartes-informacion.md`.
+- **Base de hechos y redactor (2 dic, puntos 1 y 2 aprobados por Fabián):** `conceptos.py` (mapa v4) saca también
+  propiedades («las tuplas son inmutables»), negaciones, capacidades («pueden usarse como claves»), acciones y causas,
+  con enumeraciones. `redactar.py` arma la ficha de un concepto (cuántas fuentes dicen cada hecho; calla las
+  contradicciones) y **redacta frases propias** para «diferencia entre X e Y», «por qué…» y «qué es X» con
+  `gramatica.py` (artículos, género, número, concordancia); la red del redactor pone conectores. Si no sabe lo
+  bastante, devuelve None y se responde como antes. Lo usan `libros_buscar`, `definir` y `responder_dudosa`.
+  `biblioteca.raiz` usa un raizador por hilo (el compartido se rompía al rehacer el mapa en segundo plano).
 - `core/aris/descartes.py` (sin commit, sin conectar): borrador de una sesión anterior para un «diario de descartes»
   del entrenamiento con la IA; usa parámetros de `ia.generar` que no existen. Pregunta a Fabián antes de seguirlo.
 - Comprensión: `./aris-consola medir` → examen fijo (`tests/frases_reales.txt`, muy usado para ajustar) y
@@ -109,16 +125,18 @@ hora, minuto 17) y díselo a Fabián.
 
 ## Estado (actualízalo al terminar cada tarea; lo pasado está en los informes)
 
-**2 dic 2026, ~18:30.** Informes 01–09 hechos. ARIS: portátil, carga en caliente, git, correo y calendario, internet,
-Groq como profesora (`qwen/qwen3.8-27b`), tareas diarias. Última nota (17:48): **97,8 % fijo (88/90) / 86 % nuevas
-(43/50)**; objetivo 98 % en los dos. Hecho ahora: `refinar.py` (descartar la basura de lo que recibe). Al hablarle
-(18:00) se vio: preguntas que lanzan órdenes («qué es la lógica de programación» → «aprende de la ia»), respuestas
-que copian trozos sin responder, y ninguna capacidad de redactar texto propio (ver informe 10, por escribir).
+**2 dic 2026, ~18:25.** Informes 01–09 hechos (faltan los de refinar y redactor). Última nota (17:48): 97,8 % fijo
+/ 86 % nuevas; objetivo 98 % en los dos. Hecho hoy por la tarde: `refinar.py` (descartar basura) y base de hechos +
+redactor. **Probado hablándole:** «por qué las tuplas pueden ser claves de diccionario» → «Las tuplas pueden usarse como
+claves de diccionario porque son inmutables.»; «qué es una lista» → «Una lista es una secuencia. Es mutable.»; «por qué
+las listas son mutables» → redactada. **Falla:** la red de intenciones manda «explícame la diferencia entre una lista y
+una tupla» y «qué es una tupla» a video_guion, así que el redactor no llega a verlas (tarea 3 de «Para Claude»).
 Copias viejas fuera de la carpeta, guardadas hasta que Fabián diga «bórralas»: `~/.local/share/aris`,
-`~/.cache/huggingface`, `~/.local/share/uv`, `~/ARIS-Biblioteca` (~7 GB). `ARIS-placeholder/` en esta carpeta parece
-otra copia vieja de `core/`: preguntar a Fabián.
+`~/.cache/huggingface`, `~/.local/share/uv`, `~/ARIS-Biblioteca` (~7 GB).
 
-**Siguiente:**
+**Siguiente:** la lista «Para Claude» del final de `tareas-diarias.md` (manda sobre la de abajo, que es la vieja).
+
+**Lista vieja (repasar con la de tareas-diarias):**
 1. Que una pregunta («qué es X») no ejecute una orden (tarea 0 de `plan.md`): es un fallo, se puede arreglar.
    Las tareas diarias marcan `[x]` aunque ARIS no entienda la orden («¿Qué es esto?»): fallo de `diarias.py`.
 2. Pedirle a ARIS que rehaga el guion de las tuplas y el video («haz un video sobre las tuplas», «hazlo con tu voz»)

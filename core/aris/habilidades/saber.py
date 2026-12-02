@@ -141,7 +141,9 @@ def documentarse(ctx, tema=None, intro=None):
                     if x["desambiguacion"]:
                         continue
                     # Antes de guardarlo, que la IA lo repase: si dice que no responde, no se guarda.
-                    vale, motivo = refinar.repasar_con_ia(tema, "\n\n".join(x["parrafos"][:4]) or x["texto"])
+                    # Lo que repasa es lo que respondería con ese documento: las frases elegidas para la pregunta.
+                    elegidas = resumen if x is d else refinar.mejores_frases(x["parrafos"], tema)[0]
+                    vale, motivo = refinar.repasar_con_ia(tema, elegidas or "\n\n".join(x["parrafos"][:4]) or x["texto"])
                     if vale is False:
                         refinar.anotar(tema, f"{x['fuente']} «{x['titulo']}»", "la IA al repasarlo: " + (motivo or "no responde"))
                         continue
