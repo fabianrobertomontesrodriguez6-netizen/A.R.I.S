@@ -53,8 +53,11 @@ def _clave():
 
 
 def preguntar(mensajes, temperatura=0.4, maximo=1500, json_pedido=False, abrir=None):
-    """Una petición a Groq (API compatible con OpenAI). Devuelve el texto de la respuesta."""
+    """Una petición a Groq. Devuelve el texto de la respuesta. Usa el SDK oficial (groq-python); `abrir` (las
+    pruebas, sin internet) usa la petición HTTP a mano."""
     clave, modelo = _clave()
+    if abrir is None:
+        return _con_sdk(clave, modelo, mensajes, temperatura, maximo, json_pedido)
     cuerpo = {"model": modelo, "messages": mensajes, "temperature": temperatura, "max_completion_tokens": maximo}
     if json_pedido:
         cuerpo["response_format"] = {"type": "json_object"}
@@ -86,6 +89,42 @@ def preguntar(mensajes, temperatura=0.4, maximo=1500, json_pedido=False, abrir=N
         except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError) as e:
             raise SinIA(f"No pude hablar con Groq: {e}") from None
     raise SinIA("Groq está saturada; lo intento más tarde.")
+
+
+def _con_sdk(clave, modelo, mensajes, temperatura, maximo, json_pedido):
+    import groq
+    cliente = groq.Groq(api_key=clave, timeout=60, max_retries=2)      # reintenta solo los 429 y 5xx
+    extra = {}
+    if json_pedido:
+        extra["response_format"] = {"type": "json_object"}
+    if "gpt-oss" in modelo:
+        extra["reasoning_effort"] = "low"       # que gaste los tokens en responder, no en pensar
+    try:
+        r = cliente.chat.completions.create(model=modelo, messages=mensajes, temperature=temperatura,
+                                            max_completion_tokens=maximo, **extra)
+    except groq.AuthenticationError as e:
+        raise SinIA(f"Groq dice que la clave no es válida ({_mensaje(e)}). Crea otra en console.groq.com/keys y "
+                    "guárdala con «./aris-consola groq».") from None
+    except groq.PermissionDeniedError as e:
+        raise SinIA(f"Groq no deja usar ese modelo o bloquea la conexión ({_mensaje(e)}).") from None
+    except groq.NotFoundError as e:
+        raise SinIA(f"Groq no tiene el modelo «{modelo}» ({_mensaje(e)}).") from None
+    except groq.RateLimitError as e:
+        raise SinIA(f"Llegué al límite gratuito de Groq por ahora ({_mensaje(e)}); lo intento más tarde.") from None
+    except (groq.APIConnectionError, groq.APITimeoutError):
+        raise SinIA("No pude conectar con Groq (¿sin internet?).") from None
+    except groq.APIStatusError as e:
+        raise SinIA(f"Groq respondió con un error ({e.status_code}: {_mensaje(e)}).") from None
+    return (r.choices[0].message.content or "").strip()
+
+
+def _mensaje(e):
+    cuerpo = getattr(e, "body", None)
+    if isinstance(cuerpo, dict):
+        cuerpo = cuerpo.get("error", cuerpo)
+        if isinstance(cuerpo, dict) and cuerpo.get("message"):
+            return str(cuerpo["message"])[:200]
+    return str(e)[:200]
 
 
 # --- preguntar y aprenderlo ---------------------------------------------------------------------------
