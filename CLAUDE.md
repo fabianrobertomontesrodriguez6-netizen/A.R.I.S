@@ -88,7 +88,7 @@ repo git. Entrenada (87/90), plurales en «qué es», 27 guías reimportadas y d
 1. `informes/estudio/plan.md` tareas 0 y 0b (preguntas sobre una orden ejecutan la orden; vigilar examen de nuevas).
 2. Pedirle a ARIS que rehaga el guion de las tuplas y el video («haz un video sobre las tuplas», «hazlo con tu voz»)
    y evaluar si aprendió (sin comentarios en inglés, sin frases que remiten a nada).
-3. Escribir el **informe 08** (las 15 skills: qué, de dónde, licencias —C y JavaScript de TheAlgorithms son
+3. Escribir el **informe 09** (las 15 skills: qué, de dónde, licencias —C y JavaScript de TheAlgorithms son
    GPL-3.0—, evaluación en vivo, lo que cambió de verdad: captura en ~/Pictures/Capturas, nota en
    ~/Documents/Notas de ARIS.md, pestaña de Firefox, ajuste de proyectos a /media/rocko/NAILY/MAMA-FABIAN/PROYECTOS)
    y el **Estudio 01** (medir con `estudio.py`).
