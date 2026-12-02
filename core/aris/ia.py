@@ -34,9 +34,10 @@ MODELO = "openai/gpt-oss-120b"          # Apache 2.0: se puede entrenar con sus 
 # Si el proyecto de Groq bloquea uno («blocked at the project level»), se prueba el siguiente.
 MODELOS = [MODELO, "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
 _usable = None                          # el primero que funcionó en esta ejecución
-POR_ETIQUETA = 12                       # frases nuevas por orden (para no ahogar tus propios ejemplos)
-POR_PETICION = 8                        # órdenes por petición (la capa gratuita limita peticiones por minuto)
-PAUSA = 2.5                             # segundos entre peticiones
+POR_ETIQUETA = 8                        # frases nuevas por orden (para no ahogar tus propios ejemplos)
+POR_PETICION = 6                        # órdenes por petición
+PAUSA = 40                              # segundos entre peticiones: la capa gratuita da ~1000 tokens de salida/min
+MAX_SALIDA = 900                        # tokens por respuesta (por debajo de ese límite por minuto)
 
 
 class SinIA(Exception):
@@ -126,7 +127,7 @@ def _una(groq, clave, modelo, mensajes, temperatura, maximo, json_pedido):
     if "gpt-oss" in modelo:
         extra["reasoning_effort"] = "low"       # que gaste los tokens en responder, no en pensar
     elif "qwen" in modelo:
-        extra["reasoning_format"] = "hidden"    # sin su razonamiento interno en la respuesta
+        extra["reasoning_effort"] = "none"      # sin pensar: el razonamiento gasta los tokens de salida gratis
     try:
         r = cliente.chat.completions.create(model=modelo, messages=mensajes, temperature=temperatura,
                                             max_completion_tokens=maximo, **extra)
@@ -206,7 +207,7 @@ def generar(nucleo, por_etiqueta=POR_ETIQUETA, abrir=None, al_avanzar=None):
             texto = preguntar([{"role": "system", "content": SISTEMA_FRASES},
                                {"role": "user", "content": f"Escribe {por_etiqueta} frases por orden.\n"
                                                            + json.dumps(pedido, ensure_ascii=False)}],
-                              temperatura=0.9, maximo=4000, json_pedido=True, abrir=abrir)
+                              temperatura=0.9, maximo=MAX_SALIDA, json_pedido=True, abrir=abrir)
             datos = json.loads(texto)
         except ValueError:
             log.warning("ia: respuesta que no es JSON para %s", grupo)
