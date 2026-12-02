@@ -205,6 +205,9 @@ _PATRONES = [
     ("traducir", r"(?:traduce(?:me)?|traducir|traduccion de|traduceme) (?P<texto>.+?)(?: (?:al|en|a) (?P<a>ingles|espanol|castellano))?", {}),
     ("traducir", r"(?:que significa|que quiere decir|significado de) (?P<texto>.+?) en (?:ingles|espanol|castellano)", {}),
     ("traducir", r"(?P<texto>[\w' -]{1,40}?) en (?P<a>ingles)", {}),
+    # --- su propio examen de comprensión ---
+    ("examinarse", r"(?:midete|mide tu (?:nivel|acierto|comprension)|hazte (?:el|un|tu) examen|examinate|ponte a prueba"
+                   r"|cuanto (?:aciertas|entiendes)|que nota (?:sacas|tienes)|como vas (?:en|con) (?:el|tu) examen)", {}),
     # --- IA externa (Groq): entrenarse con ella y preguntarle (antes que «aprende de…» de documentarse) ---
     ("entrenarse_ia", r"(?:aprende|aprendete|entrenate|entrena|estudia|practica|mejora)(?: algo| un poco)? (?:de|con)"
                       r" (?:la |una )?(?:ia|inteligencia artificial|groq)(?: .*)?", {}),
@@ -620,6 +623,7 @@ EJEMPLOS["correo_buscar"] = ["busca correos de la universidad", "tengo emails de
 EJEMPLOS["traducir"] = ["como se dice ventana en ingles", "traduce though", "que significa stuff en ingles",
                          "traduceme perro al ingles", "como se traduce window"]
 EJEMPLOS["diccionario_aprender"] = ["aprende ingles con el diccionario", "estudia el diccionario", "aprende idiomas"]
+EJEMPLOS["examinarse"] = ["midete", "hazte el examen", "examinate", "que nota sacas en tu examen"]
 EJEMPLOS["entrenarse_ia"] = ["aprende de la ia", "entrenate con la inteligencia artificial", "practica con groq",
                              "mejora con la ia"]
 EJEMPLOS["preguntar_ia"] = ["preguntale a la ia que es docker", "consulta a la inteligencia artificial como hago un join",

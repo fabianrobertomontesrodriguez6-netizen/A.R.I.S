@@ -52,6 +52,10 @@ def ocupada(nucleo):
         return "estoy aprendiendo"
     if cerebro._entrenando.locked() or any(t.name.startswith("cerebro-") for t in threading.enumerate()):
         return "estoy entrenando una red"
+    hilos = {t.name for t in threading.enumerate()}
+    if hilos & {"tareas-diarias", "aprender-ia", "libro-descargar"}:
+        return "estoy con una tarea larga (" + ", ".join(sorted(hilos & {"tareas-diarias", "aprender-ia",
+                                                                         "libro-descargar"})) + ")"
     if video_en_marcha():
         return "estoy haciendo un video"
     try:

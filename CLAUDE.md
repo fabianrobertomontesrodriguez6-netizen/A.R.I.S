@@ -28,6 +28,20 @@ ARIS le llame «Señor»). Al empezar, dile en una línea dónde lo dejaste (sec
 - No cambies cosas reales de Fabián sin decirlo (volumen, recordatorios, archivos, commits); si una prueba lo
   hace, apúntalo en el informe. Nunca leas el texto de sus correos.
 
+## Examen obligatorio y tu papel desde el 2 dic, ~17:25 (pedido de Fabián)
+
+- **ARIS tiene que aprobar el examen con un 100 %, o al menos con un 98 %, en los DOS:** el fijo
+  (`tests/frases_reales.txt`) y el honesto de frases nuevas (`tests/frases_nuevas.txt`). Se mide pidiéndole
+  **«mídete»** a la ARIS abierta (`habilidades/progreso.py`: nota, fallos y comparación con la vez anterior; historial en
+  el ajuste «examenes» y líneas «examen:» en `datos/usuario/nucleo.log`). `./aris-consola medir` da lo mismo, pero levanta
+  otro núcleo (más RAM): mejor «mídete».
+- **ARIS entrena sola con las IAs de Groq** («aprende de la ia», en sus tareas diarias). **Tú solo compruebas sus
+  avances:** mides, miras el registro y el historial, e informas. No le enseñes ni cambies su código salvo que Fabián lo
+  pida o algo esté roto (un fallo, una caída). Nunca arregles el examen de frases nuevas copiando sus frases.
+- **`tareas-diarias.md`** (en esta carpeta, fuera de git): una orden por línea («- [ ] mídete»). ARIS las hace al
+  abrirse y cada 15 min si cambió el día (`diarias.py`), y apunta detrás de « — » el estado: `[x]` hecha, `[~]` espera
+  aprobación, `[!]` no pudo. Las órdenes las escribe Fabián.
+
 ## Informes (obligatorio tras cada tarea)
 
 - PDF, en español llano, en **`/home/rocko/Desktop/Informes ARIS/AAAA-MM-DD/`** (una carpeta por día);
@@ -91,6 +105,10 @@ En curso: aprender español-inglés con un diccionario (pedido de Fabián).
 **2 dic, ~16:50 (informe 08):** se caía porque el núcleo tardaba 47 s en arrancar (reentrenaba) y la ventana esperaba
 20 s; y por falta de RAM (7,8 GB sin swap). Hecho: carga en caliente, arranque en ~8 s, ventana que se reconecta,
 repo git. Entrenada (87/90), plurales en «qué es», 27 guías reimportadas y documentada en 7 temas de Motorflash.
+
+**2 dic, ~17:25:** skills nuevas (documentos Word/PDF, resumir, ruff, Wikilibros: se bajó el curso de Python; Groq con el
+SDK oficial: el proyecto de Fabián bloquea gpt-oss y usa `qwen/qwen3.8-27b`, capa gratuita de 1000 tokens de salida
+por minuto). Tareas diarias y examen del 98 %. Primer «aprende de la ia» lanzado a las 17:18.
 
 **Siguiente:**
 1. `informes/estudio/plan.md` tareas 0 y 0b (preguntas sobre una orden ejecutan la orden; vigilar examen de nuevas).

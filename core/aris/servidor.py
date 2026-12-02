@@ -282,6 +282,11 @@ class Servidor:
                 b.vectorizar_en_fondo()
                 self._mapa_en_fondo()
                 self._redactor_en_fondo()
+            if self.nucleo.carpeta_cerebro and vueltas % 450 == 30:   # al minuto y cada 15 min: tareas-diarias.md
+                from . import diarias
+                diarias.crear_si_falta()
+                if diarias.pendientes():
+                    diarias.en_fondo(self.nucleo)
             if vueltas % 30 == 0:
                 from . import aprendizaje, noche
                 if noche.toca(self.nucleo):

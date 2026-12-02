@@ -12,3 +12,5 @@
 /.claude/
 __pycache__/
 *.pyc
+/tareas-diarias.md
+/tareas-diarias.md.tmp
