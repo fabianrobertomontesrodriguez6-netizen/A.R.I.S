@@ -3,7 +3,7 @@ import os
 import re
 
 from ..texto import a_numero, clave
-from . import AMARILLO, ROJO, ErrorHabilidad, habilidad, variar
+from . import AMARILLO, ROJO, ErrorHabilidad, Respuesta, habilidad, variar
 from .archivos import buscar_en_disco, listar_resultados
 
 _ARTICULO = re.compile(
@@ -132,6 +132,30 @@ def por_su_papel(ctx, texto):
     return None
 
 
+def _por_lo_que_hace(ctx, objetivo):
+    """«el editor de video» → el que tengas instalado; si no tienes ninguno, lo digo (y no busco archivos)."""
+    from .. import aplicaciones
+    if not hasattr(ctx.sistema, "aplicaciones") or type(ctx.sistema).__module__ != "aris.sistema":
+        return None                              # en las pruebas, el sistema es falso: no miro el PC de verdad
+    hallado = aplicaciones.por_lo_que_hace(objetivo)
+    if not hallado:
+        return None
+    papel, apps, seguro = hallado
+    if not apps:
+        if not seguro:
+            ctx.ninguno = papel                  # quizá es el nombre de algo: lo busco y, si no, te lo digo
+            return None
+        ctx.oferta = {"pregunta": f"¿Quieres que busque qué {papel} puedes instalar?", "intencion": "buscar_web",
+                      "params": {"q": f"mejor {papel} gratis para linux"}}
+        raise ErrorHabilidad(f"No tienes ningún {papel} instalado.")
+    elegida = apps[0]
+    ctx.sistema.lanzar(["gio", "launch", elegida["ruta"]])
+    ctx.ultimo_abierto = elegida["nombre"]
+    otros = [a["nombre"] for a in apps[1:4]]
+    extra = f" También tienes {', '.join(otros[:-1]) + ' y ' + otros[-1] if len(otros) > 1 else otros[0]}." if otros else ""
+    return Respuesta(f"Abriendo {elegida['nombre']} ({papel}).{extra}", voz=f"Abriendo {elegida['nombre']}.")
+
+
 _ES_DOCUMENTO = re.compile(r"(?i)\b(?:documento|(?<!de )archivo|fichero|(?<!de )pdf|libro|que esta en|que está en|esta en|está en)\b"
                            r"|\.[a-z0-9]{1,5}\b|/")
 
@@ -148,6 +172,11 @@ def abrir(ctx, objetivo):
         ctx.sistema.lanzar(orden)
         ctx.ultimo_abierto = nombre
         return f"Abriendo {nombre}."
+    ctx.ninguno = None
+    tuyo = clave(_ARTICULO.sub("", objetivo).strip()) in _alias(ctx)     # lo que tú me enseñaste manda
+    respuesta = None if tuyo else _por_lo_que_hace(ctx, objetivo)
+    if respuesta:
+        return respuesta
     obj = _ARTICULO.sub("", objetivo).strip()
     obj = re.sub(r"(?i)^(?:(?:la|mi) )?carpeta (?=\S)", "", obj) or obj
     obj = re.sub(r"(?i)^de (?=\S)", "", obj) or obj
@@ -189,6 +218,8 @@ def abrir(ctx, objetivo):
         return abrir_archivo(ctx, objetivo)      # quizá con erratas o con otras palabras
     except ErrorHabilidad:
         pass
+    if getattr(ctx, "ninguno", None):
+        raise ErrorHabilidad(f"No tienes ningún {ctx.ninguno} instalado, ni encontré nada que se llame así.")
     raise ErrorHabilidad(f"No encontré ningún programa ni archivo llamado «{obj}».")
 
 
@@ -207,17 +238,82 @@ def _nombres_proceso(ctx, programa):
     return list(dict.fromkeys(n[:15] for n in nombres if n))
 
 
+def _con_claude_dentro():
+    """Procesos (y sus padres) donde corre una sesión de Claude Code: la terminal donde Fabián trabaja conmigo no se
+    cierra nunca por un «cierra la consola»."""
+    padres, claude = {}, []
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            with open(f"/proc/{d}/stat") as f:
+                campos = f.read().rsplit(")", 1)[1].split()
+            padres[int(d)] = int(campos[1])
+            with open(f"/proc/{d}/comm") as f:
+                if f.read().strip() == "claude":
+                    claude.append(int(d))
+        except (OSError, IndexError, ValueError):
+            continue
+    salida = set()
+    for pid in claude:
+        while pid > 1 and pid not in salida:
+            salida.add(pid)
+            pid = padres.get(pid, 0)
+    return salida
+
+
+def _cerrar_por_lo_que_hace(ctx, programa):
+    """«cierra el editor de video» → cierra las ventanas de Shotcut, como si pulsaras la X (te deja guardar)."""
+    from .. import aplicaciones, ventanas
+    if type(ctx.sistema).__module__ != "aris.sistema":
+        return None
+    hallado = aplicaciones.por_lo_que_hace(programa)
+    if not hallado or not hallado[1]:
+        return None
+    papel, apps, _ = hallado
+    try:
+        abiertas = ventanas.lista()
+    except ventanas.SinVentanas:
+        return None
+    cerradas, intocables = [], _con_claude_dentro() | {os.getpid()}
+    for f in apps:
+        mias = [w for w in abiertas if aplicaciones.es_su_ventana(f, w) and w.get("pid") not in intocables
+                and not set(w["clase"].split()) & _PROTEGIDOS]
+        if mias:
+            for w in mias:
+                ventanas.cerrar(w)
+            cerradas.append(f["nombre"])
+    if not cerradas:
+        if any(aplicaciones.es_su_ventana(f, w) and w.get("pid") in intocables for f in apps for w in abiertas):
+            raise ErrorHabilidad(f"El único {papel} abierto es donde trabajas con Claude; ese no lo cierro.")
+        raise ErrorHabilidad(f"No tienes ningún {papel} abierto.")
+    if ctx.ultimo_abierto in cerradas:
+        ctx.ultimo_abierto = None
+    return f"Cerré {' y '.join(cerradas)}."
+
+
 @habilidad("cerrar", "cerrar un programa", "cierra firefox", nivel=AMARILLO)
 def cerrar(ctx, programa=None):
     if not programa:
         programa = ctx.ultimo_abierto
         if not programa:
             raise ErrorHabilidad("¿Qué cierro? Dime, por ejemplo, «cierra firefox».")
+    por_papel = _cerrar_por_lo_que_hace(ctx, programa)
+    if por_papel:
+        return por_papel
     nombres = _nombres_proceso(ctx, programa)
     if not nombres or any(n in _PROTEGIDOS for n in nombres):
         raise ErrorHabilidad(f"No voy a cerrar «{programa}»: es parte del sistema o de mí misma.")
+    intocables = _con_claude_dentro() if type(ctx.sistema).__module__ == "aris.sistema" else set()
     for nombre in nombres:
-        rc, _ = ctx.sistema.ejecutar(["pkill", "-u", str(os.getuid()), "-x", nombre])
+        if intocables:
+            rc, salida = ctx.sistema.ejecutar(["pgrep", "-u", str(os.getuid()), "-x", nombre])
+            pids = [p for p in salida.split() if p.isdigit() and int(p) not in intocables] if rc == 0 else []
+            rc = ctx.sistema.ejecutar(["kill", *pids])[0] if pids else (1 if rc != 0 else 2)
+            if rc == 2:
+                raise ErrorHabilidad(f"No cierro «{programa}»: ahí está abierta tu sesión de trabajo con Claude.")
+        else:
+            rc, _ = ctx.sistema.ejecutar(["pkill", "-u", str(os.getuid()), "-x", nombre])
         if rc == 0:
             if ctx.ultimo_abierto and clave(ctx.ultimo_abierto) == clave(programa):
                 ctx.ultimo_abierto = None

@@ -8,7 +8,9 @@ from .texto import clave
 
 DIRS_APPS = ["/usr/share/applications", "/usr/local/share/applications",
              os.path.expanduser("~/.local/share/applications"),
-             "/var/lib/flatpak/exports/share/applications"]
+             "/var/lib/flatpak/exports/share/applications",
+             os.path.expanduser("~/.local/share/flatpak/exports/share/applications"),   # flatpak de tu usuario
+             "/var/lib/snapd/desktop/applications"]
 
 
 class Sistema:

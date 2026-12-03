@@ -146,7 +146,17 @@ boost +36 dB); quedó sin silencio, boost 0 y captura 80 %. Falta que Fabián lo
 Fabián salvo que lo pida («en mi navegador») o sea para verlo él (YouTube, mapas, tiendas). Se cierra solo tras 3 min.
 **ARIS no dice las fuentes** en sus respuestas (pedido de Fabián); las da si pregunta «¿de dónde lo sacaste?» (en
 videos y documentos sí van, por las licencias). Pruebas siempre **hablándole**, como habla Fabián (`informes/estudio/`).
-**Siguiente (pedido de Fabián, en este orden):** control del PC (ratón, teclado, ventanas, X11), WhatsApp e Instagram
+**Control del PC (3 dic, ~10:40, commits `7cddcbd` y siguiente):** `planificador.py` (varias órdenes en una frase,
+rutas dichas de memoria, archivos por parecido —los números mandan—, erratas), `ventanas.py` (X11), `habilidades/trabajo.py`
+(abrir/leer/copiar documentos, pantalla completa, crear archivos, apagar/cerrar sesión, consola visible: lo que borra,
+apaga o toca el sistema pide «aprueba N»). «Está en tal carpeta, haz lo que te pedí» repite el plan allí (el plan
+sobrevive a la recarga). **Programas por lo que hacen** (`aplicaciones.py`, pedido de Fabián: «editor de video» → el
+que tenga; si no hay, lo dice): categorías y descripciones de las fichas .desktop + diccionario; abrir y cerrar.
+**Nunca cierra la terminal donde corre Claude** (`_con_claude_dentro`). Falta: ratón y teclado.
+**Pruebas que abren ventanas (Fabián, 3 dic):** verifica y después pídele a ARIS que cierre lo que abrió («cierra el
+editor de video»); no dejes nada abierto en su pantalla ni cierres lo que abrió él (la Okular del bloque 7 es suya).
+Una pantalla virtual (Xvfb) necesitaría instalarla en el sistema: solo si Fabián dice que sí.
+**Siguiente (pedido de Fabián, en este orden):** control del PC (ratón y teclado) (ratón, teclado, ventanas, X11), WhatsApp e Instagram
 con el navegador interno (le da igual el riesgo de bloqueo), planificador + ejecutor seq2seq con lo que ya tiene ARIS,
 y al final rehacer la interfaz (`ui/`, C#): chat a un lado, tiempo estimado de las tareas, «ARIS» bajo la esfera,
 partículas en órbita al hablar, medidor de RAM/disco/CPU/red, carpeta de trabajo y una consola bash.
