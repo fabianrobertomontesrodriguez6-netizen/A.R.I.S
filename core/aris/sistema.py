@@ -3,6 +3,7 @@ import glob
 import os
 import shutil
 import subprocess
+import threading
 
 from .texto import clave
 
@@ -29,8 +30,10 @@ class Sistema:
 
     def lanzar(self, args):
         """Arranca un programa sin esperar a que termine."""
-        subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
+        p = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+        # que no quede «zombi» al cerrarlo: alguien tiene que recoger su final
+        threading.Thread(target=p.wait, daemon=True, name=f"espera-{os.path.basename(args[0])}").start()
 
     def notificar(self, titulo, texto):
         if shutil.which("notify-send"):

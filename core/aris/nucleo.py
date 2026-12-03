@@ -206,7 +206,8 @@ class Nucleo:
             aclarado = self._aclaracion(t) if respuesta is None and reintento else None
             if aclarado:
                 # «haz un video sobre PO» → no lo encontré → «Programacion Orientada a Objetos»: lo intento con eso
-                respuesta = self._hacer(reintento["nombre"], dict(reintento["params"], tema=aclarado), t, 0)
+                respuesta = self._hacer(reintento["nombre"],
+                                       dict(reintento["params"], **{reintento.get("hueco", "tema"): aclarado}), t, 0)
             if respuesta is None:
                 respuesta = self.resolver(t, 0)
             respuesta = self._pulir(respuesta)
@@ -404,7 +405,8 @@ class Nucleo:
     # El hilo de la conversación vivía solo en la RAM: cada reinicio (la carga en caliente, un corte, cerrar la
     # ventana) lo borraba y ARIS olvidaba de qué hablábamos. Ahora se guarda en la base de datos tras cada turno.
     # plan_fallido / pista_carpeta / objeto: «está en tal carpeta, haz lo que te pedí» y «ábrelo» tras reiniciarme.
-    _CONTEXTO = ("tema_actual", "ultima_intencion", "ultima_orden", "plan_fallido", "pista_carpeta", "objeto")
+    _CONTEXTO = ("tema_actual", "ultima_intencion", "ultima_orden", "plan_fallido", "pista_carpeta", "objeto",
+                 "ultimo_libro")
 
     def _guardar_contexto(self):
         if self.memoria.ruta == ":memory:":
@@ -690,8 +692,12 @@ class Nucleo:
                 self.memoria.tarea_cerrar(tid, "hecha")
         except ErrorHabilidad as e:
             self._fallo_turno = True
-            if "tema" in inspect.signature(h.fn).parameters:
-                self.reintento = {"nombre": nombre, "params": dict(params)}   # si me aclaras el tema, lo reintento
+            firma = inspect.signature(h.fn).parameters
+            # Si me aclaras lo que faltaba, lo reintento: el tema de un video, o lo que te pregunté («¿Qué resumo?»)
+            hueco = "tema" if "tema" in firma else next(
+                (p for p in ("que", "q") if p in firma and not str(params.get(p) or "").strip()), None)
+            if hueco:
+                self.reintento = {"nombre": nombre, "params": dict(params), "hueco": hueco}
             return str(e)
         except Exception as e:
             log.exception("fallo en la habilidad %s", nombre)

@@ -375,3 +375,39 @@ def consola_ejecutar(ctx, cmd):
            preparar=_preparar_peligroso)
 def consola_peligrosa(ctx, cmd):
     return _abrir_consola(ctx, cmd)
+
+
+# --- Claude Code en una terminal: «ábreme una terminal con una sesión de Claude» --------------------------------
+
+def _claude(ctx):
+    """La ruta de `claude` aunque no esté en el PATH de ARIS (npm lo pone en ~/.npm-global/bin)."""
+    for c in (ctx.sistema.existe("claude"), os.path.expanduser("~/.npm-global/bin/claude"),
+              os.path.expanduser("~/.local/bin/claude"), "/usr/local/bin/claude"):
+        if c and os.path.isfile(c) and os.access(c, os.X_OK):
+            return c
+    return None
+
+
+@habilidad("claude_abrir", "abrir una terminal con una sesión de Claude Code", "ábreme una terminal con Claude",
+           accion=True)
+def claude_abrir(ctx, donde=None):
+    from .equipo import _terminal
+    exe = _claude(ctx)
+    if not exe:
+        raise ErrorHabilidad("No encuentro Claude Code instalado en este PC.")
+    t = _terminal(ctx)
+    if not t:
+        raise ErrorHabilidad("No encuentro ninguna terminal instalada.")
+    carpeta = planificador.ruta_hablada(donde) if donde else None
+    if donde and not carpeta:
+        raise ErrorHabilidad(f"No encuentro la carpeta «{donde}».")
+    carpeta = carpeta or getattr(ctx, "carpeta_trabajo", None) or planificador.HOME
+    if not os.path.isdir(carpeta):
+        carpeta = planificador.HOME
+    # bash -l: con tu PATH de siempre (npm, ~/.local/bin); al salir de Claude te queda la consola abierta
+    guion = f"cd {shlex_quote(carpeta)} && {shlex_quote(exe)}; exec bash"
+    orden = ([t, "--workdir", carpeta, "-e", "bash", "-lc", guion] if os.path.basename(t) == "konsole"
+             else [t, "-e", "bash", "-lc", guion])
+    ctx.sistema.lanzar(orden)
+    ctx.ultimo_abierto = os.path.basename(t)
+    return f"Abrí una terminal con Claude Code en {carpeta}."

@@ -531,14 +531,171 @@ def _lista_resumen(titulo, frases):
     return Respuesta(titulo + "\n" + "\n".join(f"- {f}" for f in frases), voz=" ".join(frases))
 
 
+# «el día 19», «el tema 3», «la lección 2»: secciones que el documento marca en su texto aunque no tenga capítulos
+_SECCION = (r"dia|capitulo|tema|leccion|unidad|jornada|semana|seccion|parte|modulo|clase|sesion|bloque|apartado|"
+            r"ejercicio|practica")
+# «en un párrafo de 10 líneas», «en 5 frases», «en 3 puntos»
+_FORMATO = re.compile(r"[\s,]*(?:en|con) (?:un )?(?P<parrafo>parrafo)?(?: (?:de|con) )?(?:(?P<n>\d+) "
+                      r"(?P<unidad>lineas|frases|oraciones|puntos|renglones))?\s*$")
+
+
+def _formato(k):
+    """(texto sin la petición de formato, en_parrafo, cuántas frases)."""
+    m = _FORMATO.search(k)
+    if not m or not (m["parrafo"] or m["n"]):
+        return k, False, 5
+    n = int(m["n"]) if m["n"] else 0
+    cuantas = 5 if not n else (max(3, round(n * 0.6)) if m["unidad"] in ("lineas", "renglones") else n)
+    return k[:m.start()].strip(), bool(m["parrafo"]), min(cuantas, 15)
+
+
+def _libro_a_mano(ctx):
+    """El documento del que hablamos: el último que resumimos, el que te leo o el que abrí."""
+    b = bib(ctx)
+    if getattr(ctx, "ultimo_libro", None):
+        return ctx.ultimo_libro
+    if ctx.pasaje and ctx.pasaje.get("libro"):
+        return {"id": ctx.pasaje["libro"], "titulo": ctx.pasaje["titulo"]}
+    rutas = [r for r in ((getattr(ctx, "lectura_doc", None) or {}).get("ruta"),
+                         (getattr(ctx, "objeto", None) or {}).get("ruta")) if r]
+    for r in rutas:
+        for l in b.libros():
+            if os.path.basename(l["ruta"] or "") == os.path.basename(r):
+                return {"id": l["id"], "titulo": l["titulo"]}
+    return None
+
+
+def texto_seccion(b, libro_id, tipo, n):
+    """El texto de «día 19» de un documento: desde su título hasta la siguiente sección («día 20»). Si el nombre sale
+    varias veces (el índice del principio también dice «Día 19: …»), se queda con el tramo más largo."""
+    texto = "\n".join(f["texto"] for f in b._q("SELECT texto FROM fragmentos WHERE libro = ? ORDER BY orden",
+                                                (libro_id,)))
+    from ..planificador import _sin_tildes
+    plano_t = _sin_tildes(texto)          # misma longitud que el original: las posiciones valen para los dos
+    pat = rf"\b{tipo}[ \t]*0*{n}\b(?!\.\d)"            # en la misma línea: «Objetivos del día⏎1.» no es el día 1
+    # termina donde empieza otra sección del mismo tipo con otro número («día 20», o «día 19» si era el índice)
+    # solo títulos a principio de línea: «(día 15)» dentro de una explicación no corta la sección
+    otra = re.compile(rf"(?m)^[ \t]*{tipo}[ \t]*0*(?!{n}\b)\d+\b(?!\.\d)")
+    mejor = ""
+    for m in re.finditer(pat, plano_t):
+        fin = otra.search(plano_t, m.end())
+        tramo = texto[m.start():fin.start() if fin else len(texto)]
+        if len(tramo) > len(mejor):
+            mejor = tramo
+    return mejor
+
+
+_CON_TILDE = {"dia": "día", "capitulo": "capítulo", "leccion": "lección", "modulo": "módulo", "seccion": "sección",
+              "sesion": "sesión", "practica": "práctica"}
+
+
+def _enumerar(cosas, prefijo=""):
+    """«a, b y c.»"""
+    return prefijo + (", ".join(cosas[:-1]) + " y " + cosas[-1] if len(cosas) > 1 else cosas[0]) + "."
+
+
+def _frases_resumibles(texto):
+    """Frases de prosa completas: fuera código (SELECT … WHERE …;), tablas, frases cortadas por el salto de página."""
+    from ..biblioteca import frases
+    texto = re.sub(r"(?<=[a-záéíóúñ,])\s*\n\s*(?=[a-záéíóúñ])", " ", texto)     # une líneas partidas del PDF
+    buenas = []
+    for f in frases(texto):
+        f = re.sub(r"\s+", " ", f).strip()
+        palabras = f.split()
+        mayus = sum(1 for w in palabras if len(w) >= 3 and w.isupper())
+        if (len(palabras) >= 8 and re.match(r"[«¿¡\"(]?[A-ZÁÉÍÓÚÑ]", f) and re.search(r"[.!?»)]$", f)
+                and mayus / len(palabras) <= 0.12 and not re.search(r"[=;|{}<>]|-{2,}|\+-|\b\w+\(\)", f)
+                and sum(c.isalpha() for c in f) / len(f) > 0.75):
+            buenas.append(f)
+    return buenas
+
+
+_PRACTICA = re.compile(r"\b(?:PR[AÁ]CTICA|PRUEBA|EJERCICIOS)\b|\bEjercicio 1\b|\bTiempo orientativo\b|\bQu[eé] entregar\b")
+_INSTRUCCION = re.compile(r"^(?:Qu[eé] entregar|Entrega|Ejercicio|Copia|Escribe|Crea|No entregues|Trabaja|Duraci[oó]n|"
+                          r"Tiempo|Pista|Lanza|Arranca|Comprueba|Ejecuta)\b")
+
+
+def _objetivos(tramo):
+    """Los «Objetivos del día» numerados, si el documento los tiene (cada uno puede venir partido en varias líneas)."""
+    m = re.search(r"Objetivos(?: del (?:d[ií]a|tema|cap[ií]tulo|bloque))?\s*:?\s*\n", tramo)
+    if not m:
+        return []
+    items = []
+    for bloque in re.split(r"\n\s*\n", tramo[m.end():m.end() + 2500]):
+        b = re.sub(r"\s+", " ", bloque).strip()
+        if not b:
+            continue
+        num = re.match(r"(\d+)\.\s", b)
+        if num:
+            if items and int(num.group(1)) <= len(items):
+                break                                # la numeración vuelve a empezar: ya es la teoría
+            items.append(re.sub(r"^\d+\.\s+", "", b))
+        elif items and b[:1].islower():
+            items[-1] += " " + b                     # el objetivo seguía en la línea siguiente
+        elif items:
+            break
+    return [i.rstrip(".") + "." for i in items if 3 <= len(i.split()) <= 40][:6]
+
+
+def resumen_seccion(tramo, cuantas):
+    """(objetivos, ideas clave) de una sección: la teoría antes que los ejercicios y las instrucciones de entrega."""
+    teoria = tramo
+    corte = _PRACTICA.search(tramo, 200)
+    if corte and len(_frases_resumibles(tramo[:corte.start()])) >= cuantas:
+        teoria = tramo[:corte.start()]
+    objetivos = _objetivos(teoria)
+    vistos = {clave(o) for o in objetivos}
+    todas = [f for f in _frases_resumibles(teoria) if not _INSTRUCCION.match(f) and not re.match(r"\d+\.", f)
+             and clave(f) not in vistos and not any(clave(o)[:40] in clave(f) for o in objetivos)]
+    from ..biblioteca import textrank
+    n = max(2, cuantas - min(len(objetivos), 3)) if objetivos else cuantas
+    ideas = [todas[i] for i in textrank(todas, n)] if len(todas) > n else todas
+    return objetivos, ideas
+
+
+def _titulo_seccion(tramo):
+    """«Día 19 — SQL: tablas, consultas y modificación de datos» (la primera línea, hasta «Bloque» u «Objetivos»)."""
+    t = re.sub(r"\s+", " ", tramo.strip())
+    t = re.split(r"\bBloque\b|\bObjetivos\b|(?<=[.!?])\s", t, maxsplit=1)[0].strip(" :—-")
+    return t if 3 <= len(t.split()) <= 16 else ""
+
+
 @habilidad("resumir", "resumir un capítulo, un libro o un tema", "resume el capítulo 5 del tutorial")
 def resumir(ctx, que=""):
     b = bib(ctx)
     k = clave(que)
+    k = re.sub(r"^(?:de|del|sobre) ", "", k)
     k = re.sub(r"^(?:el|la|lo|los|las) ", "", k)
+    k, en_parrafo, cuantas = _formato(k)
+    m = re.match(rf"^(?P<tipo>{_SECCION}) (?P<n>\d+)(?: (?:del|de) (?:libro |documento |pdf |archivo )?(?P<libro>.+))?$", k)
+    if m and not (m["tipo"] == "capitulo" and (m["libro"] or ctx.pasaje)):
+        libro = _un_libro(ctx, m["libro"]) if m["libro"] else _libro_a_mano(ctx)
+        if not libro:
+            raise ErrorHabilidad(f"¿De qué documento resumo el {_CON_TILDE.get(m['tipo'], m['tipo'])} {m['n']}?")
+        tramo = texto_seccion(b, libro["id"], m["tipo"], int(m["n"]))
+        if not tramo:
+            raise ErrorHabilidad(f"No encontré «{_CON_TILDE.get(m['tipo'], m['tipo'])} {m['n']}» en «{libro['titulo']}».")
+        ctx.ultimo_libro = libro
+        objetivos, ideas = resumen_seccion(tramo, cuantas)
+        if not objetivos and not ideas:
+            raise ErrorHabilidad("No encontré texto suficiente para resumir.")
+        cabeza = _titulo_seccion(tramo)
+        nombre = _CON_TILDE.get(m["tipo"], m["tipo"])
+        titulo = (f"Resumen de «{libro['titulo']}», {nombre} {m['n']}" + (f":\n{cabeza}" if cabeza else ":"))
+        if en_parrafo:
+            parrafo = " ".join(([f"Se trata de {cabeza.split('—', 1)[-1].strip().rstrip('.')}."] if '—' in cabeza else [])
+                               + ([_enumerar([o[:1].lower() + o[1:].rstrip(".") for o in objetivos[:3]], "Objetivos: ")]
+                                  if objetivos else []) + ideas)
+            return Respuesta(f"{titulo}\n\n{parrafo}", voz=parrafo)
+        texto = titulo
+        if objetivos:
+            texto += "\n\nObjetivos:\n" + "\n".join(f"- {o}" for o in objetivos)
+        if ideas:
+            texto += "\n\nIdeas clave:\n" + "\n".join(f"- {i}" for i in ideas)
+        return Respuesta(texto, voz=" ".join(objetivos[:3] + ideas))
     if k in ("", "eso", "esto", "lo", "capitulo", "este capitulo", "ese capitulo", "lo anterior"):
         if not ctx.pasaje or not ctx.pasaje.get("capitulo"):
-            raise ErrorHabilidad("¿Qué resumo? Di por ejemplo «resume el capítulo 3 del tutorial».")
+            raise ErrorHabilidad("¿Qué resumo: un libro, una parte de él o un tema?")
         d = ctx.pasaje
         return _lista_resumen(f"Resumen de {d['capitulo']} («{d['titulo']}»):",
                               b.resumir_capitulo(d["libro"], d["capitulo"]))
@@ -559,6 +716,7 @@ def resumir(ctx, que=""):
     libros = b.buscar_libro(m["libro"] if m else k)
     if len(libros) == 1:
         libro = libros[0]
+        ctx.ultimo_libro = {"id": libro["id"], "titulo": libro["titulo"]}
         caps = b.capitulos(libro["id"])
         indice = ""
         if caps:

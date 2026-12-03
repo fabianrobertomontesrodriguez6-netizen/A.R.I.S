@@ -58,6 +58,12 @@ _PATRONES = [
     ("ensenar", r"(?:si|cuando) (?:yo )?(?:te )?(?:digo|diga|escribo|escriba|pongo|ponga|pido|pida) "
                 r"(?P<frase>.+?),? (?:es que|significa|quiere decir|equivale a|haz|ejecuta|es) (?P<pasos>.+)", {}),
     ("corregir", r"eso (?:significa|era|quiere decir) (?P<comando>.+)", {}),
+    # «ábreme una terminal con una sesión de Claude», «abre claude code en el proyecto X»
+    ("claude_abrir", r"(?:abre|abreme|abrir|lanza|lanzame|inicia|iniciame|arranca|arrancame|pon|ponme|dame) (?:una |la |otra |un )?"
+                     r"(?:consola|terminal|shell|bash)(?:[- ](?:bash|nueva))? con (?:una |otra )?(?:sesion (?:de |con )?)?claude"
+                     r"(?: code)?(?: (?:en|dentro de) (?P<donde>.+))?", {}),
+    ("claude_abrir", r"(?:abre|abreme|lanza|lanzame|inicia|iniciame|arranca|arrancame) (?:a |una sesion de |otra sesion de )?claude"
+                     r"(?: code)?(?: en (?:una |la )?(?:consola|terminal))?(?: (?:en|dentro de) (?P<donde>.+))?", {}),
     ("consola_ejecutar", r"(?:abre(?:me)? (?:la |una )?(?:consola|terminal) y )?(?:ejecuta|ejecutame|corre|correme|lanza)"
                          r"(?: en (?:la |una )?(?:consola|terminal))?(?: el comando| la orden)? (?P<cmd>.+)", {}),
     ("consola_ejecutar", r"(?:abre(?:me)? (?:la |una )?(?:consola|terminal) y )?(?:escribe|escribeme|pon|ponme|tira)"
@@ -457,7 +463,8 @@ _PATRONES = [
     ("libros_tema", r"que libros (?:hablan|tratan|tocan|explican) (?:de|sobre|acerca de) (?P<tema>.+)", {}),
     ("libros_buscar", r"(?:busca|buscar|consulta|mira) en (?:mis |los |tus )?libros(?: (?:sobre|de|acerca de|por|que))? (?P<pregunta>.+)", {}),
     ("libros_buscar", r"que (?:dicen|dice) (?:mis |los |tus )?libros (?:sobre|de|acerca de) (?P<pregunta>.+)", {}),
-    ("resumir", r"(?:resume|resumeme|resumen de|haz(?:me)? un resumen de|dame un resumen de)(?: (?P<que>.+))?", {}),
+    ("resumir", r"(?:resume|resumeme|resumen del?|haz(?:me)? un resumen(?: del?| sobre)?|dame un resumen(?: del?| sobre)?)"
+                r"(?: (?P<que>.+))?", {}),
     ("resumir", r"(?:resumelo|resumen|de que trata (?P<que>.+))", {}),
     ("leer", r"(?:leelo|leemelo|lee(?:me)? (?:el pasaje|todo|el pasaje completo|completo|entero)"
              r"|muestramelo(?: completo)?|muestrame el pasaje|pasaje completo|ensename el pasaje)", {}),
@@ -858,5 +865,7 @@ EJEMPLOS["crear_archivo"] = ["crea un archivo llamado notas.txt en el escritorio
 EJEMPLOS["pantalla_completa"] = ["ponlo en pantalla completa", "pon la ventana en pantalla completa", "maximizalo"]
 EJEMPLOS["documento_leer"] = ["leemelo", "leeme el documento en voz alta", "lee el pdf en voz alta"]
 EJEMPLOS["biblioteca_copiar"] = ["copiatelo a tu biblioteca", "guarda ese documento en tu biblioteca", "copialo"]
+EJEMPLOS["claude_abrir"] = ["abre una terminal con una sesion de claude", "abreme claude code", "lanza claude en la consola",
+                            "abre una consola con claude en el proyecto aris"]
 EJEMPLOS["consola_ejecutar"] = ["abre la consola y ejecuta ls -la", "ejecuta git status", "corre npm install en la terminal",
                                 "pon en la consola htop"]
