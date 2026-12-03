@@ -1,0 +1,4 @@
+# Sugerencias de comandos: cómo responde hoy (3 dic)
+aris dime 2 ejemplos de tuplas en python
+que es un diccionario en python
+blablabla cosa rara

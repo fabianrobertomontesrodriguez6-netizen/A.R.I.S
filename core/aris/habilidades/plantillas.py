@@ -132,6 +132,10 @@ def _cuantos(texto):
     return n if isinstance(n, int) and 1 <= n <= len(ORDEN) else None
 
 
+_ARCHIVO = {"Python": "py", "C": "c", "C++": "cpp", "C#": "cs", "PHP": "php", "JavaScript": "js", "Java": "java",
+            "Bash": "sh"}
+
+
 @habilidad("plantilla_codigo", "escribirte código de muestra (hola mundo, bucles, funciones, clases)",
            "hazme un hola mundo en python")
 def plantilla_codigo(ctx, que, lenguajes=None):
@@ -159,4 +163,9 @@ def plantilla_codigo(ctx, que, lenguajes=None):
     if faltan:
         texto += f"\n\n(En {', '.join(faltan)} no tengo este ejemplo.)"
     voz = f"Te dejo en pantalla {titulo.lower()} en {', '.join(pedidos)}."
+    if len(pedidos) == 1:
+        ext = _ARCHIVO.get(pedidos[0], "txt")
+        ctx.ultimo_codigo = {"tema": concepto, "lenguaje": pedidos[0], "ext": ext, "bloques": [hay[pedidos[0]]]}
+        ctx.oferta = {"pregunta": f"¿Quieres que te lo guarde en un archivo .{ext} para que lo pruebes?",
+                      "intencion": "archivo_codigo", "params": {}}
     return Respuesta(texto, voz=voz)

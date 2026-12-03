@@ -1,0 +1,9 @@
+# Ofrecer 3 (3 dic): ejemplos de verdad, archivo que funciona, temas sueltos, nada de videos
+dame 2 ejemplos de diccionarios en python
+si porfa
+no
+quiero aprender sobre las listas en python
+venga
+tuplas en python
+explicame que son los conjuntos en python
+haz un video sobre las tuplas

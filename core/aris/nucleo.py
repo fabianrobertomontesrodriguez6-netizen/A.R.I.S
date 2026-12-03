@@ -14,13 +14,16 @@ from .intenciones import EJEMPLOS, PARAMETRO_FIJO, interpretar
 from .habilidades.basicas import que_orden
 from .memoria import Memoria
 from .sistema import Sistema
-from .texto import clave, limpiar
+from .texto import clave, limpiar, quitar_sugerencias
 
 log = logging.getLogger("aris")
 _MACRO = "macro:"
 _PREGUNTA = re.compile(r"^(?:que|qué|como|cómo|cual|cuál|cuales|cuáles|cuando|cuándo|donde|dónde|por ?que|"
                        r"por ?qué|para que|para qué|quien|quién|explica|dime|hay|se puede|puedo)\b", re.I)
 
+
+# «tuplas en python», «las listas»: un tema suelto, sin verbo; se explica como si preguntaras «qué es».
+_TEMA_SUELTO = re.compile(r"(?i)^(?:(?:el|la|los|las|un|una|y|sobre)\s+)?[\wáéíóúñ#+.]+(?:\s+(?:en|de|del)\s+[\wáéíóúñ#+.]+)?$")
 
 _AUTO = object()
 # Lo que pregunto cuando falta un dato, en vez de decir «no te entendí».
@@ -135,6 +138,10 @@ class Nucleo:
         self.tema_actual = None     # de qué hablamos: «¿y en PHP?», «dame un ejemplo»
         self.ultima_intencion = None
         self.turno_actual = None    # id en la memoria de lo que acabas de decir (para no contármelo a mí misma)
+        # Lo que te ofrezco al terminar («¿Quieres que te haga un archivo .py con estos ejemplos?»): si dices «sí»,
+        # lo hago. {"pregunta", "intencion", "params"}. Lo pone la habilidad en ctx.oferta.
+        self.oferta = None
+        self.habilidad_turno = None
         self._recuperar_contexto()
         # Estado de la conversación con los libros.
         self.modo = None            # "libros" | "examen"
@@ -191,12 +198,82 @@ class Nucleo:
         with self._lock:
             self.turno_actual = self.memoria.episodio("usuario", t)
             self._revisar_lo_anterior(t)
-            respuesta = self.resolver(t, 0)
+            oferta, self.oferta, self.habilidad_turno, self._fallo_turno = self.oferta, None, None, False
+            respuesta = self._contestar_oferta(t, oferta)
+            if respuesta is None:
+                respuesta = self.resolver(t, 0)
+            respuesta = self._pulir(respuesta)
             self.memoria.episodio("aris", str(respuesta))
             if respuesta:
                 self.ultima_respuesta = respuesta
             self._guardar_contexto()
             return respuesta
+
+    # Órdenes que hacen algo grande (un video, un entrenamiento, un documento, un proyecto): solo si las pides con sus
+    # palabras. Que la red vea la frase parecida no basta (pedido de Fabián: «si no le digo «haz un video sobre X»,
+    # no hace nada»).
+    _EXPLICITAS = {
+        "video_guion": r"\bvideos?\b|\bguion|\bshorts?\b", "video_nuevo": r"\bvideos?\b|\bguion", "video_hacer": r"\bvideos?\b",
+        "entrenarse": r"entren", "entrenarse_github": r"github", "entrenarse_ia": r"\bias?\b|groq|inteligencia",
+        "documento_crear": r"documento|\bword\b|\bpdf\b|informe", "crear_proyecto": r"proyecto",
+        "papelera_vaciar": r"papelera", "correo_borrar": r"correo|mail|papelera",
+    }
+
+    def _lo_pediste(self, nombre, t):
+        patron = self._EXPLICITAS.get(nombre)
+        return not patron or bool(re.search(patron, clave(t)))
+
+    # Lo que te ofrezco por defecto después de cada cosa (si la habilidad no ofreció otra). Solo si salió bien.
+    def _oferta_por_defecto(self, nombre):
+        tema = re.sub(r"(?i)^(?:(?:que|qué) (?:es|son)|como funcionan?|(?:el|la|los|las|un|una|unos|unas))\s+", "",
+                      str(self.tema_actual or "")).strip()
+        tema = re.sub(r"(?i)^(?:el|la|los|las|un|una)\s+", "", tema)
+        if not tema or getattr(self, "_fallo_turno", False):
+            return None
+        from .internet import es_codigo
+        if nombre in ("definir", "libros_buscar", "wikipedia", "documentarse", "buscar_web", "libros_tema"):
+            if es_codigo(tema) or nombre == "definir":
+                return {"pregunta": f"¿Quieres que te ponga un ejemplo de {tema}?", "intencion": "ejemplo",
+                        "params": {"tema": tema}}
+            return {"pregunta": f"¿Quieres que te prepare un documento sobre {tema} para que lo tengas a mano?",
+                    "intencion": "documento_crear", "params": {"tema": tema}}
+        if nombre == "revisar_codigo" and getattr(self, "ultimos_errores", None):
+            return {"pregunta": "¿Te llevo al primer error en el editor?", "intencion": "ir_al_error", "params": {}}
+        return None
+
+    # Habilidades donde sí se enseñan órdenes: porque tú preguntaste cómo se pide algo.
+    _ENSENAN_ORDENES = {"ayuda", "como_pedir", "que_orden"}
+
+    def _contestar_oferta(self, t, oferta):
+        """«sí» / «dale» / «hazlo» a lo que te ofrecí → lo hago; «no» → lo dejo. Otra cosa: sigue la conversación."""
+        if not oferta:
+            return None
+        i = interpretar(t)
+        if i and i[0] == "confirmar":
+            self.propuesta = None
+            return self._hacer(oferta["intencion"], dict(oferta.get("params") or {}), t, 0)
+        if i and i[0] == "negar":
+            self.propuesta = None
+            return "Vale, no lo hago."
+        return None
+
+    def _pulir(self, respuesta):
+        """Sin sugerirte órdenes (pedido de Fabián, 3 dic) y, si tengo algo que ofrecerte, te lo pregunto."""
+        if self.oferta is None and self.habilidad_turno:
+            try:
+                self.oferta = self._oferta_por_defecto(self.habilidad_turno)
+            except Exception:
+                log.exception("no pude preparar la oferta")
+        if respuesta is None or self.habilidad_turno in self._ENSENAN_ORDENES:
+            texto, voz = respuesta, getattr(respuesta, "voz", None)
+        else:
+            texto = quitar_sugerencias(str(respuesta)) or "Dime qué necesitas exactamente."
+            voz = getattr(respuesta, "voz", None)
+            voz = quitar_sugerencias(voz) if voz else None
+        if self.oferta and self.oferta.get("pregunta"):
+            texto = f"{texto}\n\n{self.oferta['pregunta']}"
+            voz = f"{voz or texto} {self.oferta['pregunta']}" if voz else None
+        return Respuesta(str(texto), voz=voz) if (voz or isinstance(respuesta, Respuesta)) else texto
 
     # El hilo de la conversación vivía solo en la RAM: cada reinicio (la carga en caliente, un corte, cerrar la
     # ventana) lo borraba y ARIS olvidaba de qué hablábamos. Ahora se guarda en la base de datos tras cada turno.
@@ -324,7 +401,7 @@ class Nucleo:
             macro = self.memoria.habilidad(etiqueta[len(_MACRO):]) if sim >= umbral_macro else None
             if macro:
                 return self._macro(macro, profundidad)
-        elif etiqueta and sim >= umbral_intencion:
+        elif etiqueta and sim >= umbral_intencion and self._lo_pediste(etiqueta.partition("/")[0], t):
             nombre, _, valor = etiqueta.partition("/")
             if self.examen:
                 self.examen = None
@@ -333,7 +410,7 @@ class Nucleo:
                 self.por_confirmar = {"frase": t, "etiqueta": etiqueta}
             return self._hacer(nombre, self._rellenar(nombre, params, t), t, profundidad)
         self._no_entendi(t)
-        if _PREGUNTA.match(t):
+        if _PREGUNTA.match(t) or _TEMA_SUELTO.match(t):
             try:
                 encontrada = responder_dudosa(self, t)
             except Exception:
@@ -353,7 +430,8 @@ class Nucleo:
             _, _, nada = self.clasificador.opinion(t) if getattr(self.clasificador, "red", None) else (0, 0, 0.0)
         except Exception:
             nada = 0.0
-        if h and sim >= 0.45 and nada < 0.5 and base not in _NO_PROPONER and base not in ("seguimiento", "ayuda"):
+        if h and sim >= 0.45 and nada < 0.5 and base not in _NO_PROPONER and base not in ("seguimiento", "ayuda") \
+                and self._lo_pediste(base, t):
             return variar(self, [
                 "No te entendí del todo. ¿Querías {d}? Dímelo, por ejemplo, así: «{e}».",
                 "No estoy segura. ¿Era {d}? Prueba con «{e}» y, si es eso, aprendo tu forma de decirlo.",
@@ -395,6 +473,8 @@ class Nucleo:
             self.duda_actual = None
             if self.modo == "dudas":
                 self.modo = None
+        if profundidad == 0:
+            self.habilidad_turno = nombre
         respuesta = self.ejecutar(nombre, params)
         if profundidad == 0:
             if nombre not in _SIN_MEMORIA:
@@ -476,6 +556,7 @@ class Nucleo:
             if tid and not self.tarea_en_fondo:
                 self.memoria.tarea_cerrar(tid, "hecha")
         except ErrorHabilidad as e:
+            self._fallo_turno = True
             return str(e)
         except Exception as e:
             log.exception("fallo en la habilidad %s", nombre)

@@ -291,3 +291,38 @@ def a_tu(texto):
             return w
         return nuevo[:1].upper() + nuevo[1:] if w[:1].isupper() else nuevo
     return re.sub(r"\w+", cambiar, texto)
+
+
+# --- sin sugerir órdenes (pedido de Fabián, 3 dic) --------------------------------------------------
+# ARIS no le dice a Fabián qué comandos usar («Di «léelo»…», «Prueba así: «…»»). Si tiene algo útil que ofrecer,
+# lo pregunta con una oferta concreta («¿Quieres que te haga un archivo .py con estos ejemplos?») y lo hace si dice sí.
+_ORDEN_CITADA = re.compile(
+    r"(?i)\b(?:di|dime|dímelo|dimelo|prueba|pruébalo|pregúntame|preguntame|pídeme|pideme|pídemelo|escribe|escríbeme"
+    r"|usa|puedes decir(?:me)?|dile|repítemelo|repitemelo|enséñamelo|ensenamelo|cuéntamelo|cuentamelo|vuelve a pedír?melo"
+    r"|me lo dices|me dices|dímelo así)\b[^«\n]*«")
+_SEGURIDAD = re.compile(r"(?i)«(?:aprueba|rechaza)\b")          # aprobar acciones peligrosas: eso sí se dice
+_FRASE = re.compile(r"(?:[^.!?\n«]|«[^»\n]*»)*(?:[.!?]+|$)")      # lo que va entre «» no corta la frase
+
+
+def quitar_sugerencias(texto):
+    """Quita las frases que te dicen qué orden usar. Si no queda nada, devuelve None."""
+    if not texto:
+        return texto
+    lineas = []
+    for linea in str(texto).split("\n"):
+        if linea.lstrip().startswith(("```", "    ", "\t")) or not _ORDEN_CITADA.search(linea):
+            lineas.append(linea)
+            continue
+        linea = re.sub(r"\s*\([^()]*«[^()]*\)", lambda m: "" if _ORDEN_CITADA.search(m.group(0)) else m.group(0), linea)
+        frases = [f for f in _FRASE.findall(linea) if f.strip()]
+        quedan = [f for f in frases if not _ORDEN_CITADA.search(f) or _SEGURIDAD.search(f)]
+        lineas.append("".join(quedan).strip() if quedan else None)
+    salida, en_codigo = [], False
+    for linea in lineas:
+        if linea is None:
+            continue
+        if linea.lstrip().startswith("```"):
+            en_codigo = not en_codigo
+        salida.append(linea)
+    t = re.sub(r"\n{3,}", "\n\n", "\n".join(salida)).strip()
+    return t or None

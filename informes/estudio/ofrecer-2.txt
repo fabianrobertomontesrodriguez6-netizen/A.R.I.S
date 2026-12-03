@@ -1,0 +1,12 @@
+# Ofrecer en vez de sugerir órdenes; nada de videos si no se piden (3 dic)
+aris dime 2 ejemplos de tuplas en python
+si, hazlo
+no gracias
+que es un diccionario en python
+dale
+hazme un hola mundo en php
+ahora no
+explicame que son las tuplas
+quiero aprender sobre las listas en python
+tuplas en python
+blablabla cosa rara

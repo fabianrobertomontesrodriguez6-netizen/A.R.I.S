@@ -242,7 +242,11 @@ def video_guion(ctx, tema):
     md, fuentes = guion_desde_libros(ctx, tema)
     nombre = motor.slug(tema)
     ruta = os.path.join(_carpeta_guiones(ctx), f"{nombre}.md")
-    with open(ruta, "w", encoding="utf-8") as f:
+    n = 2
+    while os.path.exists(ruta):         # nunca piso un guion que ya existe: guardo otra versión
+        ruta = os.path.join(_carpeta_guiones(ctx), f"{nombre}-{n}.md")
+        n += 1
+    with open(ruta, "x", encoding="utf-8") as f:
         f.write(md)
     ctx.memoria.ajustar("video_actual", ruta)
     g = motor.leer_guion(md, _pronunciacion(ctx))

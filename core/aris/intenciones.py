@@ -78,6 +78,11 @@ _PATRONES = [
     ("callar", r"para(?: aris)?", {}),
     ("confirmar", r"(?:si|claro|exacto|correcto|eso|eso es|asi es|si eso|afirmativo|sip|aja|dale|vale|ok|okey)"
                   r"(?: (?:aris|eso|si|lo mismo|era eso|apréndelo|aprendelo))?", {}),
+    # Responder «sí» a lo que ARIS te ofrece, dicho de forma natural.
+    ("confirmar", r"(?:(?:si|claro|dale|vale|ok|venga|perfecto|genial|bueno),? )*(?:hazlo|hazmelo|haz eso|si quiero|quiero"
+                  r"|adelante|venga|si por favor|claro que si|por supuesto|me parece bien|perfecto|genial|de una|dale)"
+                  r"(?:,? (?:porfa|por favor|plis|aris|gracias|hazmelo|hazlo))*", {}),
+    ("negar", r"(?:no,? )?(?:no gracias|no hace falta|no quiero|no te preocupes|ahora no|dejalo asi|asi esta bien)", {}),
     ("negar", r"(?:no|nop|nada|para nada|olvidalo|dejalo|(?:no,? )?(?:no era eso|eso no|no es eso|eso no era|no,? no)"
               r"(?: era| es)?(?: lo que (?:te )?(?:pedi|dije|queria))?|te (?:has )?equivocado|te equivocaste"
               r"|(?:eso )?(?:esta )?mal|incorrecto|no (?:te )?(?:pedi|dije) eso)", {}),
@@ -476,6 +481,8 @@ _PATRONES = [
     ("recordatorio", r"(?:ponme|pon|crea|creame|anade|haz|hazme|programa|programame) (?:un|una|otro|otra) "
                      r"(?:recordatorio|alarma|aviso)(?: .*)?", {}),
     ("recordar", r"(?:recuerda|anota|apunta|guarda)(?: algo| esto| una cosa| un dato)?", {}),
+    ("definir", r"(?:yo )?(?:quiero|quisiera|me gustaria|necesito|ayudame a) (?:aprender|saber|entender|conocer)(?: (?:mas|un poco))?"
+                r" (?:sobre|de|acerca de|que es|que son|como funciona|como funcionan|lo que es|lo que son) (?P<tema>.+)", {}),
     ("definir", r"(?:explicame|explica|define)(?: algo)?", {}),
     ("crear_proyecto", r"(?:crea|crear|creame|haz|hazme|empieza|inicia) (?:un |el )?(?:nuevo )?proyecto"
                        r"(?: (?:de|en) (?P<lenguaje>python|c\+\+|c mas mas|c sharp|c#|csharp|c))?", {}),
@@ -499,6 +506,11 @@ _PATRONES = [
     ("repetir", r"(?:repite(?:lo|me)?(?: eso)?|repitemelo|que dijiste|no te (?:oi|escuche|entendi)(?: bien)?|como dijiste"
                 r"|perdona que|(?:dilo|dimelo|dime eso) (?:otra vez|de nuevo|again)|vuelve a decir(?:lo|melo))", {}),
     ("rehacer", r"(?:otra vez|de nuevo|hazlo (?:otra vez|de nuevo)|vuelve a hacerlo|repite la orden)", {}),
+    ("ejemplo", r"(?:aris,? )?(?:dime|dame|ponme|muestrame|ensename|escribeme|hazme|pasame|quiero) (?P<n>\d+|dos|tres|cuatro"
+                r"|cinco|un par de|unos|algunos|un|una) ejemplos? (?:de|sobre|con) (?P<tema>.+)", {}),
+    ("archivo_codigo", r"(?:hazme|haz|crea|creame|genera|generame|ponlo|ponmelo|guardalo|guardamelo|metelo|mete eso|pasalo"
+                       r"|pasamelo)(?: en)? (?:un |el |una )?(?:archivo|fichero)(?: \.?(?P<ext>py|php|js|txt|sh))?"
+                       r"(?: (?:con|de) (?:eso|esos ejemplos|ese ejemplo|ese codigo|los ejemplos|el codigo|ellos))?", {}),
     ("ejemplo", r"(?:dame|ponme|muestrame|ensename|hay|tienes|pon) (?:un |algun |algunos |unos )?ejemplos?"
                 r"(?: (?:de|sobre|con) (?P<tema>.+))?|(?:un |algun )?ejemplos?(?: (?:de|sobre) (?P<tema2>.+))?"
                 r"|como (?:seria|se ve|queda) en codigo", {}),
@@ -556,6 +568,7 @@ EJEMPLOS = {
     "papelera": ["borra el archivo viejo", "elimina ese documento", "manda eso a la papelera"],
     "recordatorio": ["recuerdame llamar en diez minutos", "avisame a las cinco", "ponme una alarma"],
     "recordatorios": ["que recordatorios tengo", "que tengo que hacer", "mis recordatorios"],
+    "archivo_codigo": ["hazme un archivo con esos ejemplos", "guardalo en un archivo", "ponlo en un archivo py"],
     "fuentes": ["de donde lo sacaste", "cual es la fuente", "dime las fuentes", "de que libro sale eso"],
     "conversacion": ["de que estabamos hablando", "que te dije antes", "que hablamos ayer",
                      "te acuerdas de lo que te dije", "de que hablamos esta manana", "que te pregunte hace un rato"],
