@@ -160,6 +160,12 @@ que tenga; si no hay, lo dice): categorías y descripciones de las fichas .deskt
 **Pruebas que abren ventanas (Fabián, 3 dic):** verifica y después pídele a ARIS que cierre lo que abrió («cierra el
 editor de video»); no dejes nada abierto en su pantalla ni cierres lo que abrió él (la Okular del bloque 7 es suya).
 Una pantalla virtual (Xvfb) necesitaría instalarla en el sistema: solo si Fabián dice que sí.
+**Cierre de la sesión del 3 dic (~11:00).** Hecho y en informes 03 y 04 + libro. Pendiente:
+(a) Fabián preguntó cómo hacer que ARIS le dé sus instrucciones a Claude en la consola que ella abre; propuesto
+`claude "instrucción"` al abrir + «dile a Claude que…» por D-Bus de Konsole (sendText a esa sesión) — **esperando su sí**;
+(b) poner al día los 8 tests viejos que esperan «Di X» (fallaban ya antes del 3 dic); (c) `/media/rocko/ARIS/Proyectos/
+fundamentos.php` (vacío, de una prueba con frase de Fabián): preguntar si se borra; (d) pantalla virtual Xvfb para
+pruebas: solo con su sí; (e) objetivo 3 del día 21 sale cortado por salto de página del PDF.
 **Siguiente (pedido de Fabián, en este orden):** control del PC (ratón y teclado) (ratón, teclado, ventanas, X11), WhatsApp e Instagram
 con el navegador interno (le da igual el riesgo de bloqueo), planificador + ejecutor seq2seq con lo que ya tiene ARIS,
 y al final rehacer la interfaz (`ui/`, C#): chat a un lado, tiempo estimado de las tareas, «ARIS» bajo la esfera,
