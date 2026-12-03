@@ -1,0 +1,5 @@
+# Navegador interno (3 dic): que busque y aprenda por dentro, sin abrir el Firefox de Fabián
+oye aris buscame en internet como instalar docker en debian
+y que es fastapi? buscalo en internet porfa
+investiga en la web que es htmx
+de que estabamos hablando

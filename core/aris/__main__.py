@@ -27,6 +27,11 @@ def _servir(args):
     finally:
         if voz:
             voz.cerrar()
+        try:
+            from .navegador import cerrar_compartido
+            cerrar_compartido()
+        except Exception:
+            logging.exception("no pude cerrar el navegador interno")
     if servidor and servidor.recargar:
         from .recarga import reiniciar
         reiniciar()             # mismo proceso, código nuevo: la ventana se reconecta sola

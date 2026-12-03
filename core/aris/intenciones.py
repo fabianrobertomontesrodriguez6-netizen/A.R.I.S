@@ -88,6 +88,8 @@ _PATRONES = [
                r" (?P<trato>.+?))?(?:,? (?:recuerdalo|apuntalo|no lo olvides|acuerdate|porfa|por favor))?", {}),
     ("trato", r"(?:llamame|tratame(?: de| como)?|puedes llamarme|me puedes llamar|quiero que me (?:llames|digas)"
               r"|prefiero que me (?:llames|digas)|dirigete a mi como|a partir de ahora (?:llamame|dime)) (?P<trato>.+)", {}),
+    ("fuentes", r"(?:(?:y |oye |pues )?(?:eso |esto )?(?:de donde|de que (?:libro|pagina|sitio|web)) (?:lo |la |eso )?(?:sacaste|has sacado"
+                r"|salio|sale|viene|leiste|lo leiste)(?: eso)?|(?:dime |cuales son )?(?:las |tus )?fuentes|cual es la fuente)", {}),
     # --- memoria de la conversación: lo que hablamos y lo que me cuentas de ti ---
     ("conversacion", rf"(?:(?:oye|pues|y|bueno|por cierto|aris|a ver|dime|eh|mira|fijate|sabes),? )*(?:que fue lo que (?:hablamos|te dije|te pregunte)|(?:de )?(?:que|sobre que) (?:estabamos hablando|estamos hablando|hablabamos|hablamos|"
                      rf"te (?:dije|pregunte|pedi|conte)|te estaba (?:hablando|diciendo|contando|preguntando)|me (?:dijiste|contestaste|respondiste))|que te (?:acabo de|he) "
@@ -180,8 +182,11 @@ _PATRONES = [
     ("musica", r"que (?:cancion|tema|musica) (?:es|suena|esta sonando|es esta)|que (?:esta sonando|suena)"
                r"|como se llama (?:esta|la) cancion", {"modo": "que"}),
     # --- internet ---
+    ("buscar_web", r"(?:y |oye |pues )?(?:que es |que son )?(?P<q>.+?),? (?:buscalo|buscamelo|busca eso"
+                   r"|investigalo|investiga eso|miralo|averigualo) en (?:internet|la web|la red|google|linea)"
+                   r"(?: porfa| por favor| plis)?", {}),
     ("buscar_web", r"(?:busca(?:me)?|googlea|investiga|mira)(?: en)? (?:internet|google|la web|la red|online)(?: (?:sobre|acerca de))? (?P<q>.+)", {}),
-    ("buscar_web", r"(?:busca(?:me)?|pon(?:me)?|mira) (?P<q>.+?) en (?P<sitio>internet|google|youtube|github|stack ?overflow|mercadolibre"
+    ("buscar_web", r"(?:busca(?:me)?|pon(?:me)?|mira) (?P<q>.+?) en (?P<sitio>mi navegador|mi firefox|firefox|internet|google|youtube|github|stack ?overflow|mercadolibre"
                    r"|amazon|imagenes|mapas|maps|el traductor)", {}),
     ("buscar_web", r"(?:busca(?:me)?|pon(?:me)?)(?: en)? (?P<sitio>youtube|github) (?P<q>.+)", {}),
     ("abrir_web", r"(?:abre|abreme|entra en|entra a|ve a|llevame a)(?: la pagina(?: de)?| la web(?: de)?)? (?P<sitio>youtube|gmail|github"
@@ -551,6 +556,7 @@ EJEMPLOS = {
     "papelera": ["borra el archivo viejo", "elimina ese documento", "manda eso a la papelera"],
     "recordatorio": ["recuerdame llamar en diez minutos", "avisame a las cinco", "ponme una alarma"],
     "recordatorios": ["que recordatorios tengo", "que tengo que hacer", "mis recordatorios"],
+    "fuentes": ["de donde lo sacaste", "cual es la fuente", "dime las fuentes", "de que libro sale eso"],
     "conversacion": ["de que estabamos hablando", "que te dije antes", "que hablamos ayer",
                      "te acuerdas de lo que te dije", "de que hablamos esta manana", "que te pregunte hace un rato"],
     "perfil_preguntar": ["cual es mi color favorito", "donde vivo", "que me gusta", "como se llama mi perro",

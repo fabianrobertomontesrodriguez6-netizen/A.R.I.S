@@ -208,9 +208,7 @@ def componer(ctx, consulta, resultados, intro=None, vacio="No encontré nada sob
             partes.append(texto)
         elif _YA_CONECTA.match(texto):
             partes.append(texto)
-        elif c["titulo"] != cands[elegidas[0]][0]["titulo"]:
-            partes.append(f"Según «{c['titulo']}», {_minuscula(texto)}")
-        else:
+        else:                                    # sin «Según «libro»…»: las fuentes no se dicen (pedido de Fabián)
             partes.append(unir(ctx, cands[elegidas[n - 1]][1], texto, n))
         if cita(c) not in fuentes:
             fuentes.append(cita(c))
@@ -221,7 +219,8 @@ def componer(ctx, consulta, resultados, intro=None, vacio="No encontré nada sob
     ctx.modo = "libros"
     ctx.pasaje = usados[0]
     cuerpo = " ".join(partes)
-    pantalla = ([intro] if intro else []) + [cuerpo, "", "Fuentes: " + "; ".join(fuentes) + ".", "",
+    ctx.ultimas_fuentes = fuentes
+    pantalla = ([intro] if intro else []) + [cuerpo, "",
                "Di «léelo» para el pasaje completo" + (", «otro» para más" if resto else "")
                + ", «dame un ejemplo» o pregúntame «¿y en…?»."]
     return Respuesta("\n".join(pantalla), voz=(intro + " " if intro else "") + cuerpo)

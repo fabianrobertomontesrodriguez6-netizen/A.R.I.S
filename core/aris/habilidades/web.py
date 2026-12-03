@@ -18,13 +18,12 @@ _SITIOS = {   # dónde buscar: plantilla de la URL
 }
 
 
-@habilidad("buscar_web", "buscar algo en internet (en tu navegador)", "busca en internet cómo instalar docker",
-           requiere=True, accion=True)
-def buscar_web(ctx, q, sitio=None):
-    q = q.strip(" ?¿.")
-    if not q:
-        raise ErrorHabilidad("¿Qué busco?")
-    k = plano(sitio or "google").lower().strip()
+# Lo que es para que lo veas tú (videos, tiendas, mapas, imágenes) se abre en tu navegador; lo demás lo busco yo
+# por dentro, con mi navegador interno, y me lo aprendo.
+_PARA_VER = ("youtube", "mercadolibre", "amazon", "imagenes", "mapas", "maps", "traductor")
+
+
+def _abrir_en_tu_navegador(ctx, q, k):
     plantilla = next((v for s, v in _SITIOS.items() if s in k), _SITIOS["google"])
     url = plantilla.format(q=urllib.parse.quote_plus(q))
     navegador = ctx.sistema.existe("firefox") or ctx.sistema.existe("xdg-open")
@@ -32,7 +31,38 @@ def buscar_web(ctx, q, sitio=None):
         raise ErrorHabilidad("No encuentro un navegador.")
     ctx.sistema.lanzar([navegador, url])
     donde = next((s for s in _SITIOS if s in k), "Google")
-    return f"Buscando «{q}» en {donde.capitalize() if donde != 'Google' else donde}."
+    return f"Te abro «{q}» en {donde.capitalize() if donde != 'Google' else 'Google'}, en tu navegador."
+
+
+@habilidad("buscar_web", "buscar en internet",
+           "busca en internet cómo instalar docker", requiere=True, accion=True)
+def buscar_web(ctx, q, sitio=None):
+    q = q.strip(" ?¿.")
+    if not q:
+        raise ErrorHabilidad("¿Qué busco?")
+    k = plano(sitio or "").lower().strip()
+    if "navegador" in k or "firefox" in k or any(s in k for s in _PARA_VER):
+        return _abrir_en_tu_navegador(ctx, q, k)
+    if "github" in k or "stack" in k:
+        q = f"{q} site:{'github.com' if 'github' in k else 'stackoverflow.com'}"
+    if not getattr(ctx, "internet", None):
+        return _abrir_en_tu_navegador(ctx, q, k)       # esta ARIS no busca por dentro (pruebas)
+    from .. import navegador as nav
+    from ..internet import SinInternet
+    try:
+        resultados = nav.buscar(q, 6, nav.compartido())
+    except (SinInternet, OSError) as e:
+        raise ErrorHabilidad(f"No pude buscar en internet ({e}).") from None
+    except nav.SinNavegador as e:
+        raise ErrorHabilidad(str(e)) from None
+    from .saber import documentarse
+    try:
+        aprendido = documentarse(ctx, re.sub(r"\s*site:\S+", "", q))
+    except ErrorHabilidad as e:
+        aprendido = Respuesta(str(e))
+    ctx.ultimas_fuentes = (getattr(ctx, "ultimas_fuentes", None) or []) + [
+        f"{r['titulo']} ({r['url']})" for r in resultados[:5]]
+    return Respuesta(str(aprendido), voz=getattr(aprendido, "voz", None) or str(aprendido)[:600])
 
 
 @habilidad("abrir_web", "abrir una página web", "abre youtube", requiere=True, accion=True)

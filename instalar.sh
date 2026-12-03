@@ -52,6 +52,9 @@ if [ ! -x "$R/python/bin/python3" ]; then
     T="$(mktemp -d)"; uv python install 3.13 --install-dir "$T" --no-bin
     mkdir -p "$R"; cp -a "$T"/cpython-3.13*/. "$R/python/"; rm -rf "$T"
 fi
-"$R/python/bin/python3" -m pip install -q vosk piper-tts pymupdf snowballstemmer onnxruntime tokenizers numpy libzim pyflakes icalendar recurring-ical-events
+"$R/python/bin/python3" -m pip install -q --break-system-packages vosk piper-tts pymupdf snowballstemmer onnxruntime \
+    tokenizers numpy libzim pyflakes icalendar recurring-ical-events python-docx ruff groq playwright
+# Navegador interno de ARIS (Firefox sin ventana, dentro de su carpeta): buscar, leer y aprender sin tu navegador.
+PLAYWRIGHT_BROWSERS_PATH="$R/navegador" "$R/python/bin/python3" -m playwright install firefox
 mkdir -p "$PROYECTO/Biblioteca"
 echo "Listo. Node portátil: descomprime node-v22-linux-x64 en $R/node; voz clonada: Python 3.11 en $R/python-voz."

@@ -82,7 +82,7 @@ def traducir(ctx, texto, a=None):
             lineas.append(f"Pronunciación (del inglés): {pron}")
         if mejor["forma"] != clave(texto):
             lineas.append(f"(Lo busqué como «{mejor['forma']}».)")
-        lineas.append("Fuente: FreeDict / Wiktionary (CC BY-SA 4.0).")
+        ctx.ultimas_fuentes = ["FreeDict / Wiktionary (CC BY-SA 4.0)"]
         ctx.tema_actual = texto
         return Respuesta("\n".join(lineas), voz=f"{texto}, en {_NOMBRE[hacia]}, se dice {mejor['traduccion']}.")
     palabras = texto.split()

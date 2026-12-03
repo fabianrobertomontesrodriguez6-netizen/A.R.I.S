@@ -37,8 +37,8 @@ def responder_wiki(ctx, tema, intro=None):
     ctx.lectura, ctx.modo = None, None
     ctx.ultima_intencion, ctx.tema_actual = "wikipedia", art["titulo"]
     version = f" (copia sin conexión de {w.version})" if w.version else ""
-    pantalla = ([intro] if intro else []) + [resumen, "", f"Fuente: Wikipedia, «{art['titulo']}»{version}.",
-                                              "Di «léelo» para leer todo lo que tengo del artículo."]
+    ctx.ultimas_fuentes = [f"Wikipedia, «{art['titulo']}»{version}"]      # no te las digo; si me preguntas, sí
+    pantalla = ([intro] if intro else []) + [resumen, "", "Di «léelo» para leer todo lo que tengo del artículo."]
     return Respuesta("\n".join(pantalla), voz=(intro + " " if intro else "") + resumen)
 
 
@@ -65,7 +65,7 @@ def leer_wiki(ctx):
     p = ctx.pasaje
     texto = p["texto"]
     corto = texto if len(texto) < 4000 else texto[:4000].rsplit(" ", 1)[0] + "…"
-    return Respuesta(f"«{p['titulo']}» ({p.get('fuente', 'Wikipedia')})\n\n{corto}", voz=corto[:1500])
+    return Respuesta(f"«{p['titulo']}»\n\n{corto}", voz=corto[:1500])
 
 
 # --- documentarse en internet -------------------------------------------------------------
@@ -160,10 +160,8 @@ def documentarse(ctx, tema=None, intro=None):
     if d["codigo"] and es_codigo(tema):
         lineas = d["codigo"].splitlines()
         pantalla += ["", "```", *lineas[:15], *(["…"] if len(lineas) > 15 else []), "```"]
-    pantalla += ["", f"Fuente: {d['fuente']}, «{d['titulo']}»" + (f" ({d['url']})" if d["url"] else "") + "."]
-    if len(docs) > 1:
-        pantalla.append(f"También miré: {docs[1]['fuente']}, «{docs[1]['titulo']}».")
-    pantalla += [guardo, "Di «léelo» para leer más."]
+    ctx.ultimas_fuentes = [f"{x['fuente']}, «{x['titulo']}»" + (f" ({x['url']})" if x["url"] else "") for x in docs]
+    pantalla += ["", guardo, "Di «léelo» para leer más."]
     return Respuesta("\n".join(p for p in pantalla if p is not None),
                      voz=(intro + " " if intro else "") + resumen)
 

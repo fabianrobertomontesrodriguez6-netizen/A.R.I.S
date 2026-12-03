@@ -395,9 +395,10 @@ class Libros(Base):
     def test_definir_con_cita(self):
         r = self.di("qué es una rama en git")
         self.assertTrue(r.startswith("Una rama es simplemente un apuntador móvil"), r)
-        self.assertIn("«Curso de Git», 1. Ramas", r)
+        self.assertNotIn("«Curso de Git»", r)                 # no dice las fuentes…
+        self.assertIn("«Curso de Git», 1. Ramas", self.di("de dónde lo sacaste"))     # …salvo que se las pidas
         self.assertTrue(r.voz.startswith("Una rama es"), r.voz)
-        self.assertIn("Fuentes:", r)
+        self.assertNotIn("Fuentes", r)
         self.assertNotIn("Fuentes", r.voz)
         self.assertIn("El almacén donde Git guarda", self.di("qué es un repositorio"))
 

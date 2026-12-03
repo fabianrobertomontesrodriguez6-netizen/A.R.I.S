@@ -1,0 +1,7 @@
+# Preguntas que no deben lanzar órdenes + fuentes solo si las pido (3 dic)
+que es una lista en python
+y eso de donde lo sacaste
+explicame la diferencia entre una lista y una tupla
+que es una tupla
+que es la logica de programacion
+como te encuentras hoy

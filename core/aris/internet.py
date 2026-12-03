@@ -80,6 +80,15 @@ class ErrorWeb(SinInternet):
     """Hay conexión, pero el servidor respondió con un error (429, 5xx, 403…). No es culpa de tu internet."""
 
 
+_ES = {"el", "la", "los", "las", "de", "del", "que", "y", "en", "para", "con", "una", "un", "es", "como", "por",
+       "se", "su", "sus", "al", "lo", "mas", "este", "esta", "puede", "pueden", "guia", "instalar", "cual"}
+
+
+def _en_espanol(texto):
+    ws = clave(texto).split()
+    return bool(ws) and sum(w in _ES for w in ws) / len(ws) >= 0.12
+
+
 def _palabras(texto):
     return [w for w in clave(texto).split() if len(w) >= 3 and w not in _VACIAS]
 
@@ -213,6 +222,7 @@ def documento(titulo, url, fuente, licencia, bloques, extra=""):
 
 class Internet:
     def __init__(self, abrir=None, tiempo=20):
+        self.web_real = abrir is None        # en las pruebas (abrir falso) no se busca en la web de verdad
         self._abrir = abrir or self._bajar
         self.tiempo = tiempo
         self._inventario_python = None
@@ -413,6 +423,39 @@ class Internet:
                                      [("h2", "Respuesta aceptada")] + bloques)
         return None
 
+    # La web entera, con el navegador interno de ARIS (DuckDuckGo + leer las páginas): lo último, cuando las
+    # fuentes buenas no tienen nada. Lo que traiga pasa por refinar igual que lo demás.
+    def web(self, pregunta, paginas=4):
+        from . import navegador as nav
+        nv = nav.compartido()
+        try:
+            resultados = nav.buscar(pregunta, 8, nv)
+        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, OSError) as e:
+            raise SinInternet(str(e)) from None
+        pedidas, leidas = _palabras(pregunta), 0
+        # Fabián lee en español: primero las páginas en español; las de otro idioma, si no hay otra cosa.
+        resultados.sort(key=lambda r: not _en_espanol(r["titulo"] + " " + r["resumen"]))
+        for r in resultados:
+            if leidas >= paginas:
+                break
+            if not _habla_de(pedidas, r["titulo"] + " " + r["resumen"]):
+                continue
+            if not refinar.titulo_pertinente(pregunta, r["titulo"]):
+                refinar.anotar(pregunta, f"web «{r['titulo']}»", "el título habla de otra cosa")
+                continue
+            leidas += 1
+            try:
+                pagina = nav.leer(r["url"], nv)
+            except Exception as e:
+                log.info("internet: no pude leer %s (%s)", r["url"], e)
+                continue
+            bloques = bloques_de(pagina)
+            if sum(1 for t, x in bloques if t in ("p", "li", "dd") and len(x) > 40) < 2:
+                continue
+            sitio = urllib.parse.urlsplit(r["url"]).netloc.removeprefix("www.")
+            return documento(r["titulo"], r["url"], f"{sitio} (web)", "la de la página (solo uso personal)", bloques)
+        return None
+
     # --- el orden de búsqueda ---
     def fuentes_para(self, pregunta):
         """Dónde busco, en orden: código → documentación oficial y Stack Overflow; lo demás → enciclopedias."""
@@ -426,8 +469,12 @@ class Internet:
             orden.append(("Microsoft Learn", lambda: self.microsoft(pregunta, lenguaje)))
         if es_codigo(pregunta):
             orden.append(("Stack Overflow", lambda: self.stackoverflow(pregunta, lenguaje)))
+        web = [("Web", lambda: self.web(pregunta))] if self.web_real else []
+        if es_codigo(pregunta):
+            orden += web                         # para código, una guía de la web antes que la enciclopedia
+            web = []
         orden += [("Wikipedia", lambda: self.wikipedia(pregunta)), ("DuckDuckGo", lambda: self.duckduckgo(pregunta))]
-        return orden
+        return orden + web
 
     def documentar(self, pregunta, maximo=2):
         """Los mejores documentos (hasta `maximo`, el primero para responder). [] si nada habla de eso;

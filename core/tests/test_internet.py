@@ -82,7 +82,8 @@ class Documentarse(Base):
     def test_responde_y_despues_lo_aprende(self):
         r = self.di("documéntate sobre las tuplas")
         self.assertIn("una tupla es una lista ordenada", r)
-        self.assertIn("Fuente: Wikipedia, «Tupla»", r)
+        self.assertNotIn("Fuente", r)                          # no dice las fuentes (pedido de Fabián, 3 dic)
+        self.assertIn("Wikipedia, «Tupla»", self.di("de dónde lo sacaste"))
         self.assertIn("la próxima vez lo sabré sin internet", r)
         self.assertTrue(self._esperar_aprendido("Tupla (Wikipedia)"))
         ruta = os.path.join(self.libros, "Internet", "Wikipedia", "Tupla.md")
@@ -92,7 +93,8 @@ class Documentarse(Base):
         self.assertIn("## En programación", doc)
         self.aris.internet = None                             # se va internet: ya lo sabe
         r = self.di("qué es una tupla")
-        self.assertIn("Tupla (Wikipedia)", r)
+        self.assertIn("una tupla es una lista ordenada", r)
+        self.assertIn("Tupla (Wikipedia)", self.di("de dónde lo sacaste"))     # de lo que aprendió
         tareas = self.aris.memoria._q("SELECT estado, detalle FROM tareas WHERE habilidad = 'documentarse'")
         self.assertEqual(tareas[0]["estado"], "hecha")
 
@@ -135,8 +137,9 @@ class Documentarse(Base):
         r = self.di("documéntate sobre map en javascript")
         self.assertIn("crea un nuevo array", r)                          # MDN, primero
         self.assertIn("[1, 2].map(x => x * 2)", r)                       # con su ejemplo de código
-        self.assertIn("Fuente: MDN Web Docs", r)
-        self.assertIn("También miré: Stack Overflow en español", r)
+        self.assertNotIn("Fuente", r)
+        self.assertIn("MDN Web Docs", self.di("de dónde lo sacaste"))
+        self.assertIn("Stack Overflow en español", self.di("de dónde lo sacaste"))
         self.assertNotIn("```", r.voz)                                   # el código no se lee en voz alta
         self.assertTrue(self._esperar_aprendido("Cómo usar map en un array (Stack Overflow en español)"))
         self.assertTrue(os.path.isfile(os.path.join(self.libros, "Internet", "MDN Web Docs", "Array.prototype.map().md")))

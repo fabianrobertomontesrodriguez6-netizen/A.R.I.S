@@ -353,13 +353,22 @@ def contar_turno(texto):
             return "me contaste algo de ti"
         h = REGISTRO.get(nombre)
         if h and nombre not in ("charla", "seguimiento", "confirmar", "negar", "mas"):
-            return f"me pediste «{h.descripcion}»"
+            valor = next((str(v) for v in params.values() if v and len(str(v)) < 80), None)
+            return f"me pediste «{h.descripcion}»" + (f": {valor}" if valor else "")
     corta = linea[:120] + ("…" if len(linea) > 120 else "")
     return f"me dijiste «{corta}»"
 
 
 def _resumen_turnos(turnos):
     return "\n".join(f"- {datetime.fromtimestamp(t['ts']):%H:%M} {contar_turno(t['texto'])}" for t in turnos)
+
+
+@habilidad("fuentes", "decirte de dónde saqué lo último que te conté", "de dónde lo sacaste")
+def fuentes(ctx):
+    f = getattr(ctx, "ultimas_fuentes", None)
+    if not f:
+        return "Lo último que te dije no lo saqué de ningún libro ni de internet."
+    return "Lo saqué de aquí:\n" + "\n".join(f"- {x}" for x in f[:8])
 
 
 @habilidad("conversacion", "recordar de qué hablamos", "de qué estábamos hablando")

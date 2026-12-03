@@ -68,7 +68,8 @@ class Redactar(Base):
         self.assertIn("Las listas y las tuplas son secuencias", r)
         self.assertIn("las listas son mutables y las tuplas, inmutables", r)
         self.assertIn("Por ser inmutables, las tuplas pueden usarse como claves de diccionario", r)
-        self.assertIn("Lo he redactado yo con lo que dicen: «Curso de Python»", r)
+        self.assertNotIn("Curso de Python", r)                                 # sin fuentes…
+        self.assertIn("lo redacté yo con lo que dicen «Curso de Python»", self.di("de dónde lo sacaste"))
         self.assertIn("Las tuplas son inmutables", self.di("léelo"))          # la frase original, a mano
 
     def test_que_es_redactado(self):

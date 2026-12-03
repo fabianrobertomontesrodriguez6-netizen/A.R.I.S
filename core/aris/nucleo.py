@@ -42,7 +42,7 @@ _SIN_MEMORIA = {"como_pedir", "repetir", "rehacer", "callar", "confirmar", "nega
                 "charla", "saludo", "aprobar", "rechazar", "examen_rendirse", "corregir", "ensenar",
                 "nombre", "trato", "quien_soy", "hora_formato", "modo_avion", "correo_leer", "correo_configurar",
                 "correo_borrar", "correo_regla", "tarea_retomar", "tarea_descartar", "documentarse", "traducir",
-                "conversacion", "perfil_preguntar", "perfil_decir"}
+                "conversacion", "perfil_preguntar", "perfil_decir", "fuentes"}
 _NO_PROPONER = {"como_pedir", "confirmar", "negar", "corregir", "ensenar", "callar", "charla", "saludo", "mas",
                 "aprobar", "rechazar", "examen_rendirse", "olvidar", "nombre", "trato"}
 # Datos cortos (un nombre, un programa, un libro): una frase larga no es la respuesta a «¿cómo se llama?».
@@ -306,8 +306,9 @@ class Nucleo:
             # «cómo te encuentras» encaja en el patrón de pregunta, pero por su sentido es charla.
             etq, sim = self.clasificador.clasificar(t)
             base = (etq or "").partition("/")[0]
-            if sim >= 0.75 and base not in ("libros_buscar", "definir", "ejemplo") \
-                    and not base.startswith(_MACRO):
+            # Solo charla: una pregunta («qué es una lista en python») no puede acabar lanzando una orden
+            # (un guion de video, un entrenamiento) porque la red la vea parecida.
+            if sim >= 0.75 and base in ("charla", "saludo", "chiste", "estado"):
                 interpretado = None
         if interpretado:
             if self.examen and interpretado[0] not in ("mas", "examen_rendirse", "examen"):

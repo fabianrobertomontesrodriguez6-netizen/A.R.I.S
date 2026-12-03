@@ -336,8 +336,8 @@ def _respuesta(ctx, texto, filas, intro=None):
     ctx.lectura = {"resultados": resultados, "i": 0}
     ctx.modo = "libros"
     ctx.pasaje = resultados[0]
-    pantalla = ([intro] if intro else []) + [texto, "", "Lo he redactado yo con lo que dicen: " + "; ".join(fuentes[:4])
-                                               + ".", "", "Di «léelo» para ver la frase original del libro."]
+    ctx.ultimas_fuentes = ["lo redacté yo con lo que dicen " + "; ".join(fuentes[:4])]   # solo si me lo preguntas
+    pantalla = ([intro] if intro else []) + [texto, "", "Di «léelo» para ver la frase original del libro."]
     return Respuesta("\n".join(pantalla), voz=texto)
 
 
