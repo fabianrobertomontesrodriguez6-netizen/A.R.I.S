@@ -156,7 +156,7 @@ rutas dichas de memoria, archivos por parecido —los números mandan—, errata
 apaga o toca el sistema pide «aprueba N»). «Está en tal carpeta, haz lo que te pedí» repite el plan allí (el plan
 sobrevive a la recarga). **Programas por lo que hacen** (`aplicaciones.py`, pedido de Fabián: «editor de video» → el
 que tenga; si no hay, lo dice): categorías y descripciones de las fichas .desktop + diccionario; abrir y cerrar.
-**Nunca cierra la terminal donde corre Claude** (`_con_claude_dentro`). Falta: ratón y teclado.
+**Nunca cierra la terminal donde corre Claude** (`_con_claude_dentro`). Resumir una sección de un documento («día 19 del bloque 7») y abrir una terminal con Claude (commit `1d9f4be`). Falta: ratón y teclado.
 **Pruebas que abren ventanas (Fabián, 3 dic):** verifica y después pídele a ARIS que cierre lo que abrió («cierra el
 editor de video»); no dejes nada abierto en su pantalla ni cierres lo que abrió él (la Okular del bloque 7 es suya).
 Una pantalla virtual (Xvfb) necesitaría instalarla en el sistema: solo si Fabián dice que sí.
