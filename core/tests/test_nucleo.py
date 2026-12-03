@@ -61,7 +61,7 @@ class Base(unittest.TestCase):
         self.addCleanup(self.bib.cerrar)
         self.eventos = []
         # «contexto» y «plan» son solo para pintar la ventana: aquí se miran los avisos y las aprobaciones
-        self.aris.oyentes.append(lambda t, d: t in ("contexto", "plan") or self.eventos.append((t, d)))
+        self.aris.oyentes.append(lambda t, d: t in ("contexto", "plan", "codigo") or self.eventos.append((t, d)))
 
     def di(self, frase):
         return self.aris.procesar(frase)

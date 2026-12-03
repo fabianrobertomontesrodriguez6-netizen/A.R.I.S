@@ -57,8 +57,15 @@ public sealed class Ventana : Window
     readonly StackPanel _listado = new() { Spacing = 1, Margin = new Thickness(0, 6, 0, 0) };
     readonly StackPanel _plan = new() { Spacing = 6 };
 
+    // Código (centro, bajo la esfera): cada archivo que escribe ARIS (o que ve escribir a Fabián o a Claude)
+    readonly StackPanel _codigo = new() { Spacing = 8 };
+    readonly ScrollViewer _codigoScroll = new() { MaxHeight = 250, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+    Marco? _codigoMarco;
+
     readonly DispatcherTimer _finHabla = new();
     readonly DispatcherTimer _medir = new() { Interval = TimeSpan.FromSeconds(1.5) };
+    readonly DispatcherTimer _vigilarOido = new() { Interval = TimeSpan.FromSeconds(5) };
+    int _caidasOido;
     string _estado = "desconectada";
 
     public Ventana()
@@ -77,10 +84,16 @@ public sealed class Ventana : Window
         var raiz = new Grid { ColumnDefinitions = new ColumnDefinitions("330,*,360"), Margin = new Thickness(12) };
         var izquierda = Izquierda();
         var derecha = Derecha();
-        Grid.SetColumn(_esfera, 1);
+        var centro = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
+        _codigoScroll.Content = _codigo;
+        _codigoMarco = new Marco("Código", _codigoScroll, "—") { Margin = new Thickness(6, 0, 6, 0), IsVisible = false };
+        Grid.SetRow(_codigoMarco, 1);
+        centro.Children.Add(_esfera);
+        centro.Children.Add(_codigoMarco);
+        Grid.SetColumn(centro, 1);
         Grid.SetColumn(derecha, 2);
         raiz.Children.Add(izquierda);
-        raiz.Children.Add(_esfera);
+        raiz.Children.Add(centro);
         raiz.Children.Add(derecha);
         Content = raiz;
 
@@ -109,6 +122,22 @@ public sealed class Ventana : Window
             _medir.Start();
         };
         _medir.Start();
+        // Si el oído se cae con el MIC encendido, el botón mentía («encendido» sin escuchar): se relanza, y si
+        // vuelve a caerse 3 veces seguidas se apaga el botón y se dice por qué.
+        _vigilarOido.Tick += (_, _) =>
+        {
+            if (_mic.IsChecked != true || _estado == "desconectada") return;
+            if (_motor.MicrofonoActivo) { _caidasOido = 0; return; }
+            if (++_caidasOido > 3)
+            {
+                _mic.IsChecked = false;
+                Burbuja("El micrófono se me cae al arrancar. Lo apago; el motivo está en datos/usuario/oido.log.", mia: false, aviso: true);
+                return;
+            }
+            var error = _motor.Microfono(true);
+            if (error != null) Burbuja(error, mia: false);
+        };
+        _vigilarOido.Start();
 
         _motor.Mensaje += m => Dispatcher.UIThread.Post(() => Recibir(m));
         _motor.Conexion += ok => Dispatcher.UIThread.Post(() =>
@@ -268,6 +297,9 @@ public sealed class Ventana : Window
             case "plan":
                 Plan(datos);
                 break;
+            case "codigo":
+                Codigo(datos);
+                break;
         }
     }
 
@@ -318,6 +350,63 @@ public sealed class Ventana : Window
                 _listado.Children.Add(Tema.Texto($"  … y {entradas.Count - 12} más", 10, 0.4, mono: true));
         }
         catch (Exception) { _listado.Children.Add(Tema.Texto("  (no puedo leer esta carpeta)", 10, 0.4, mono: true)); }
+    }
+
+    // --- código: el archivo y lo que se hizo en él ------------------------------------------------------------
+    void Codigo(JsonNode? d)
+    {
+        var ruta = Cadena(d?["archivo"]) ?? "";
+        var autor = Cadena(d?["autor"]) ?? "ARIS";
+        var accion = Cadena(d?["accion"]) ?? "";
+        var mas = d?["mas"] is JsonValue m && m.TryGetValue<int>(out var a) ? a : 0;
+        var menos = d?["menos"] is JsonValue n && n.TryGetValue<int>(out var b) ? b : 0;
+        var color = autor == "ARIS" ? Tema.Cian : autor == "Claude" ? Color.Parse("#d4a5ff") : Tema.Ambar;
+        var cabecera = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        var quien = Tema.Texto(autor.ToUpperInvariant(), 9.5, 0.9, mono: true, color: color);
+        quien.LetterSpacing = 1.5;
+        quien.Margin = new Thickness(0, 0, 8, 0);
+        quien.VerticalAlignment = VerticalAlignment.Center;
+        var nombre = Tema.Texto(Path.GetFileName(ruta), 12, 0.95, mono: true, color: Tema.Ambar);
+        nombre.TextWrapping = TextWrapping.NoWrap;
+        nombre.TextTrimming = TextTrimming.CharacterEllipsis;
+        ToolTip.SetTip(nombre, ruta);
+        var cuenta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        cuenta.Children.Add(Tema.Texto($"+{mas}", 10.5, 0.9, mono: true, color: Tema.Verde));
+        cuenta.Children.Add(Tema.Texto($"−{menos}", 10.5, 0.9, mono: true, color: Tema.Rojo));
+        cuenta.Children.Add(Tema.Texto(DateTime.Now.ToString("HH:mm:ss"), 10, 0.45, mono: true));
+        Grid.SetColumn(nombre, 1);
+        Grid.SetColumn(cuenta, 2);
+        cabecera.Children.Add(quien);
+        cabecera.Children.Add(nombre);
+        cabecera.Children.Add(cuenta);
+        var cuerpo = new StackPanel { Spacing = 1 };
+        cuerpo.Children.Add(cabecera);
+        if (accion != "") cuerpo.Children.Add(Tema.Texto(accion, 11.5, 0.8));
+        var lineas = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
+        foreach (var l in d?["lineas"] as JsonArray ?? new JsonArray())
+        {
+            var t = Cadena(l) ?? "";
+            var c = t.StartsWith("+") ? Tema.Verde : t.StartsWith("-") ? Tema.Rojo : t.StartsWith("@@") ? Tema.Cian : Color.Parse("#7f93a8");
+            var linea = Tema.Texto(t.Length > 160 ? t[..160] + "…" : t, 10.5, t.StartsWith("@@") ? 0.5 : 0.85, mono: true, color: c);
+            linea.TextWrapping = TextWrapping.NoWrap;
+            lineas.Children.Add(linea);
+        }
+        if (lineas.Children.Count > 0) cuerpo.Children.Add(lineas);
+        // El último, abierto; los anteriores, solo su cabecera y lo que se hizo.
+        foreach (var anterior in _codigo.Children.OfType<Border>())
+            if (anterior.Child is StackPanel sp && sp.Children.Count > 2) sp.Children[^1].IsVisible = false;
+        _codigo.Children.Insert(0, new Border
+        {
+            BorderBrush = Tema.Pincel(color, 0.5), BorderThickness = new Thickness(2, 0, 0, 0),
+            Background = Tema.Pincel(color, 0.05), Padding = new Thickness(8, 5), Child = cuerpo,
+        });
+        while (_codigo.Children.Count > 12) _codigo.Children.RemoveAt(_codigo.Children.Count - 1);
+        if (_codigoMarco != null)
+        {
+            _codigoMarco.IsVisible = true;
+            _codigoMarco.Derecha.Text = Path.GetFileName(Path.GetDirectoryName(ruta) ?? "");
+        }
+        _codigoScroll.Offset = new Vector(0, 0);
     }
 
     // --- plan A / B ---------------------------------------------------------------------------------------

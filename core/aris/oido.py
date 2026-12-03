@@ -12,7 +12,9 @@ from . import config
 from .texto import plano
 
 # "aris" no está en el vocabulario de Vosk: lo transcribe como alguna de estas palabras.
-ACTIVACION = re.compile(r"^(?:(?:oye|hey|ok|hola) )?(?:aris|aries|ares|arias|harris|iris|a ris)\b ?")
+# Con el micrófono del portátil (ruido de ventilador) también sale «paris», «haris», «arís», «a ris», «hay ris»…
+ACTIVACION = re.compile(r"^(?:(?:oye|hey|ok|hola|eh|ey|vale|bueno) )?(?:aris|aries|ares|arias|harris|haris|paris|"
+                        r"iris|a ris|ha ris|hay ris|ariz|aris|arist|alis|aristas?|aria|arias|aires|harry)\b,? ?")
 VENTANA = 8.0     # segundos que sigue atenta tras oír solo "ARIS"
 FRECUENCIA = 16000
 
@@ -28,8 +30,9 @@ def extraer_orden(texto, atenta=False):
     return (t, False) if atenta and t else (None, False)
 
 
-def transcribir(flujo, frecuencia=FRECUENCIA):
-    """Genera cada frase terminada que Vosk reconoce en un flujo de audio PCM de 16 bits mono."""
+def transcribir(flujo, frecuencia=FRECUENCIA, al_oir_voz=None):
+    """Genera cada frase terminada que Vosk reconoce en un flujo de audio PCM de 16 bits mono.
+    `al_oir_voz()` se llama en cuanto empieza a reconocer palabras (antes de que la frase acabe)."""
     from vosk import KaldiRecognizer, Model, SetLogLevel
     SetLogLevel(-1)
     rec = KaldiRecognizer(Model(config.VOSK), frecuencia)
@@ -41,6 +44,8 @@ def transcribir(flujo, frecuencia=FRECUENCIA):
             texto = json.loads(rec.Result()).get("text", "")
             if texto:
                 yield texto
+        elif al_oir_voz and json.loads(rec.PartialResult()).get("partial"):
+            al_oir_voz()
     texto = json.loads(rec.FinalResult()).get("text", "")
     if texto:
         yield texto
@@ -54,7 +59,8 @@ def escuchar(fuente=None, frecuencia=FRECUENCIA):
     def terminar(*_):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, terminar)     # para soltar el micrófono al cerrar
-    estado = {"sorda_hasta": 0.0, "atenta_hasta": 0.0}
+    # Al encender el micrófono queda atenta unos segundos: se puede hablar sin decir «ARIS» primero.
+    estado = {"sorda_hasta": 0.0, "atenta_hasta": time.time() + VENTANA, "aviso_voz": 0.0}
 
     def al_recibir(m):
         # Mientras ARIS habla no se escucha a sí misma (duración estimada de la frase).
@@ -70,16 +76,28 @@ def escuchar(fuente=None, frecuencia=FRECUENCIA):
         fuente or ["arecord", "-q", "-r", str(frecuencia), "-f", "S16_LE", "-c", "1", "-t", "raw"],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     print("Escuchando. Di «ARIS» y la orden (Ctrl+C para salir).", flush=True)
+    cliente.enviar("estado", {"estado": "escuchando"})
+
+    def al_oir_voz():
+        """La esfera se pone «Te escucho» mientras habla alguien: se ve que el micrófono capta."""
+        ahora = time.time()
+        if ahora >= estado["sorda_hasta"] and ahora - estado["aviso_voz"] > 3:
+            estado["aviso_voz"] = ahora
+            cliente.enviar("estado", {"estado": "escuchando"})
     try:
-        for texto in transcribir(mic.stdout, frecuencia):
+        for texto in transcribir(mic.stdout, frecuencia, al_oir_voz):
             ahora = time.time()
             if ahora < estado["sorda_hasta"]:
+                print(f"(oí mientras hablaba yo, lo ignoro: {texto})", flush=True)
                 continue
             orden, solo_activacion = extraer_orden(texto, ahora < estado["atenta_hasta"])
             if solo_activacion:
                 estado["atenta_hasta"] = ahora + VENTANA
                 cliente.enviar("estado", {"estado": "escuchando"})
                 print("(te escucho)", flush=True)
+            elif not orden:
+                print(f"(oí «{texto}», pero no empieza por «ARIS»)", flush=True)
+                cliente.enviar("estado", {"estado": "reposo"})
             elif orden:
                 estado["atenta_hasta"] = 0.0
                 print(f"oído: {orden}", flush=True)

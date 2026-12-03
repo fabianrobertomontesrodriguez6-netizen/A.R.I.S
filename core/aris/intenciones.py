@@ -58,6 +58,39 @@ _PATRONES = [
     ("ensenar", r"(?:si|cuando) (?:yo )?(?:te )?(?:digo|diga|escribo|escriba|pongo|ponga|pido|pida) "
                 r"(?P<frase>.+?),? (?:es que|significa|quiere decir|equivale a|haz|ejecuta|es) (?P<pasos>.+)", {}),
     ("corregir", r"eso (?:significa|era|quiere decir) (?P<comando>.+)", {}),
+    # --- páginas web (HTML y CSS): hacerlas, entrenarse, mirar cómo programan Fabián y Claude ---
+    ("pagina_entrenar", r"(?:entrenate|entrena|practica|aprende|estudia|ejercitate|mejora|ponte a practicar)(?: un poco| mas)?"
+                        r"(?: a hacer| a programar| a escribir| a maquetar| a disenar| en| con| de)? (?:el |la |las |los )?"
+                        r"(?:html|css|paginas? web|frontend|front end|diseno web|maquetacion|desarrollo web)"
+                        r"(?:.*?\b(?P<n>\d+|uno|dos|tres|cuatro|cinco|seis|siete|ocho)\b)?.*", {}),
+    ("pagina_progreso", r"(?:como vas|que tal vas|como te va|cuanto has mejorado|como llevas|que notas? (?:tienes|sacas|llevas))"
+                        r"(?: con| en)? (?:el |la |las |los |tu )?(?:html|css|paginas? web|frontend|entrenamiento de "
+                        r"(?:html|css|paginas?)).*", {}),
+    ("pagina_progreso", r"(?:tus|dime tus|ensename tus) (?:notas|recompensas|progreso|resultados) (?:de|en|con) "
+                        r"(?:html|css|paginas?|frontend).*", {}),
+    ("pagina_crear", r"(?:hazme|haz|crea|creame|crear|disena|disename|programa|programame|maqueta|maquetame|genera|generame"
+                     r"|escribe|escribeme|construye|construyeme|necesito|quiero)(?: tu)? (?:una |la |un |el |otra )?(?:nueva )?"
+                     r"(?P<pedido>(?:pagina|web|sitio|landing|portafolio|portfolio)\b(?! de (?:wikipedia|google|youtube))"
+                     r"(?! (?:que|en|del) (?:navegador|firefox|chrome)).*)", {}),
+    ("observar_parar", r"(?:deja de|para de|no) (?:mirar|observar|vigilar)(?: como programo| mi codigo| lo que escribo"
+                       r"| la carpeta)?|(?:sal del|desactiva el|termina el|quita el|apaga el) modo aprendizaje", {}),
+    ("observar_claude", r"(?:deja de|para de|no) (?:mirar|observar|vigilar|monitorear|monitorizar|mires)(?: a| lo que hace)?"
+                        r" claude(?: code)?.*", {"parar": "si"}),
+    ("observar_claude", r"(?:mira|observa|vigila|monitorea|monitoriza|fijate en|aprende de|aprende mirando a|estudia)"
+                        r"(?: lo que hace| como trabaja| como hace las cosas| como programa| a| lo que hago con| lo que le pido a)?"
+                        r" claude(?: code)?\b.*", {}),
+    ("claude_lecciones", r"como (?:hizo|hace|ha hecho|resolvio|arreglo|programo|lo hizo) claude(?: code)?(?: lo de| lo del| el| la)? "
+                         r"(?P<que>.+)", {}),
+    ("claude_lecciones", r"(?:que (?:has )?(?:aprendido|aprendiste|viste|has visto)|que te (?:ha )?ensenado|que (?:te )?"
+                         r"ensen[oa])(?: (?:de|a|con|mirando a|viendo a))? claude.*", {}),
+    ("observar_codigo", r"(?:mira|observa|fijate en|aprende (?:mirando|viendo))(?: como)? (?:yo )?(?:programo|escribo(?: el)?"
+                        r" codigo|hago (?:la|una|las) paginas?|maqueto|trabajo|lo que (?:yo )?(?:escribo|programo))"
+                        r"(?: (?:en|de) (?:la carpeta )?(?P<carpeta>.+))?", {}),
+    ("observar_codigo", r"(?:activa|entra en|pon|ponte en|empieza|inicia|arranca)(?: el)? modo (?:aprendizaje|aprender|observar)"
+                        r"(?: (?:en|de) (?:la carpeta )?(?P<carpeta>.+))?", {}),
+    ("codigo_editar", r"en (?:la pagina|el html|el css|la web|el archivo html|el index),? (?P<orden>.+)", {}),
+    ("pagina_deshacer", r"(?:deshaz|deshace|revierte|vuelve atras)(?: el)?(?: ultimo)? (?:cambio|lo ultimo|eso)?"
+                        r" ?(?:de|en|del) (?:la pagina|el codigo|el html|el css|la web)", {}),
     # «ábreme una terminal con una sesión de Claude», «abre claude code en el proyecto X»
     ("claude_abrir", r"(?:abre|abreme|abrir|lanza|lanzame|inicia|iniciame|arranca|arrancame|pon|ponme|dame) (?:una |la |otra |un )?"
                      r"(?:consola|terminal|shell|bash)(?:[- ](?:bash|nueva))? con (?:una |otra )?(?:sesion (?:de |con )?)?claude"
@@ -732,6 +765,13 @@ EJEMPLOS["traducir"] = ["como se dice ventana en ingles", "traduce though", "que
                          "traduceme perro al ingles", "como se traduce window"]
 EJEMPLOS["diccionario_aprender"] = ["aprende ingles con el diccionario", "estudia el diccionario", "aprende idiomas"]
 EJEMPLOS["examinarse"] = ["midete", "hazte el examen", "examinate", "que nota sacas en tu examen"]
+EJEMPLOS["pagina_crear"] = ["hazme una pagina web de una panaderia", "crea una landing para mi taller",
+                            "programame una web para un fotografo con galeria", "maquetame una pagina de un gimnasio"]
+EJEMPLOS["pagina_entrenar"] = ["entrenate en html", "practica css con la profesora", "aprende a hacer paginas web"]
+EJEMPLOS["pagina_progreso"] = ["como vas con html", "que tal vas con las paginas web", "tus notas de css"]
+EJEMPLOS["observar_codigo"] = ["mira como programo", "activa el modo aprendizaje", "aprende mirando lo que escribo"]
+EJEMPLOS["observar_claude"] = ["mira lo que hace claude", "aprende de claude", "observa como trabaja claude"]
+EJEMPLOS["claude_lecciones"] = ["que aprendiste de claude", "que te enseño claude", "como hizo claude lo de los lectores"]
 EJEMPLOS["entrenarse_ia"] = ["aprende de la ia", "entrenate con la inteligencia artificial", "practica con groq",
                              "mejora con la ia"]
 EJEMPLOS["preguntar_ia"] = ["preguntale a la ia que es docker", "consulta a la inteligencia artificial como hago un join",

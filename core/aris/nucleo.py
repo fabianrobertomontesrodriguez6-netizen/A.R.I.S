@@ -143,6 +143,7 @@ class Nucleo:
         # lo hago. {"pregunta", "intencion", "params"}. Lo pone la habilidad en ctx.oferta.
         self.oferta = None
         self.habilidad_turno = None
+        self.habilidad_anterior = None
         # Las dos opciones de un plan (pedido de Fabián, 3 dic): hago la A y la ventana enseña la B. Una habilidad
         # que elige entre varias cosas (qué programa, qué archivo) deja en `alternativa` la segunda mejor.
         self.alternativa = None     # {"ruta", "nombre"}: lo que habría elegido en segundo lugar
@@ -205,6 +206,7 @@ class Nucleo:
         with self._lock:
             self.turno_actual = self.memoria.episodio("usuario", t)
             self._revisar_lo_anterior(t)
+            self.habilidad_anterior = self.habilidad_turno       # «bien», «esa no»: ¿a qué responde?
             oferta, self.oferta, self.habilidad_turno, self._fallo_turno = self.oferta, None, None, False
             reintento, self.reintento = getattr(self, "reintento", None), None
             self.alternativa = self.eleccion = None
@@ -620,6 +622,11 @@ class Nucleo:
             # (un guion de video, un entrenamiento) porque la red la vea parecida.
             if sim >= 0.75 and base in ("charla", "saludo", "chiste", "estado"):
                 interpretado = None
+        if profundidad == 0 and not self.esperando:
+            from .habilidades.paginas import desvio
+            web = desvio(self, t, interpretado)        # trabajando en una página: «bien», «esa no», «borra la galería»
+            if web:
+                return self._hacer(web[0], web[1], t, profundidad)
         if interpretado:
             if self.examen and interpretado[0] not in ("mas", "examen_rendirse", "examen"):
                 self.examen = None                    # cambié de tema: la pregunta queda sin nota

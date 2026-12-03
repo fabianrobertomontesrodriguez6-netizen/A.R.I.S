@@ -49,8 +49,9 @@ def _plantilla(lenguaje, nombre, exe):
 def raiz_proyectos(ctx):
     """Tu carpeta de proyectos. Si no me la dijiste, la busco en el disco donde estoy (PROYECTOS, Proyectos…)."""
     guardada = ctx.memoria.ajuste("proyectos")
-    if guardada:
+    if guardada and os.path.isdir(config.reubicar(guardada)):
         return config.reubicar(guardada)
+    # La guardada ya no existe (otro disco, otro usuario): la de la unidad donde estoy
     for n in ("PROYECTOS", "Proyectos", "proyectos") if ctx.memoria.ruta == config.BASE_DATOS else ():
         if os.path.isdir(os.path.join(config.UNIDAD, n)):
             return os.path.join(config.UNIDAD, n)

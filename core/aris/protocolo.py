@@ -20,6 +20,8 @@ TIPOS = {
     "contexto",              # core -> ui         {"carpeta", "archivo", "tema", "pista"}: dónde está mirando ARIS
     "plan",                  # core -> ui         {"frase", "hecho": a|b, "a": [pasos], "b": [pasos] | None}
     "pedir_contexto",        # ui -> core         {}: la ventana se acaba de conectar
+    "codigo",                # core -> ui         {"archivo", "autor": ARIS|Fabián|Claude, "accion", "mas", "menos",
+                             #                     "lineas": [diff]}: un archivo de código que se escribió
 }
 
 

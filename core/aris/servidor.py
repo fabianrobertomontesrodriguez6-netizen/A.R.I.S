@@ -258,6 +258,12 @@ class Servidor:
             threading.Thread(target=precalentar, daemon=True).start()
         self._mapa_en_fondo()
         self._redactor_en_fondo()
+        if self.nucleo.memoria.ajuste("observar_claude") == "1":      # Fabián le dijo «mira lo que hace Claude»
+            try:
+                from .habilidades.paginas import arrancar_aprendiz
+                arrancar_aprendiz(self.nucleo)
+            except Exception:
+                log.exception("no pude volver a mirar a Claude")
         from . import recarga
         vigia = recarga.Vigia() if recarga.activa() and self.nucleo.carpeta_cerebro else None
         while True:
