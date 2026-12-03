@@ -141,6 +141,15 @@ responde del perfil). Al contar lo de Fabián: **coherente o nada** (`contar_tur
 o cita literal «…»; `texto.a_tu` para pasar a «tu/ti»; nunca cambiar pronombres a ciegas). Probado hablándole
 (`informes/estudio/memoria-*.txt`). Micrófono: estaba **silenciado** en PipeWire y luego saturado (ganancia +30 dB y
 boost +36 dB); quedó sin silencio, boost 0 y captura 80 %. Falta que Fabián lo pruebe hablando.
+**Navegador interno (3 dic, ~09:30):** ARIS busca, lee y aprende por dentro con su propio Firefox sin ventana
+(`navegador.py`; motor en `sistema/linux-x64/navegador`, perfil en `datos/usuario/navegador`), nunca con el Firefox de
+Fabián salvo que lo pida («en mi navegador») o sea para verlo él (YouTube, mapas, tiendas). Se cierra solo tras 3 min.
+**ARIS no dice las fuentes** en sus respuestas (pedido de Fabián); las da si pregunta «¿de dónde lo sacaste?» (en
+videos y documentos sí van, por las licencias). Pruebas siempre **hablándole**, como habla Fabián (`informes/estudio/`).
+**Siguiente (pedido de Fabián, en este orden):** control del PC (ratón, teclado, ventanas, X11), WhatsApp e Instagram
+con el navegador interno (le da igual el riesgo de bloqueo), planificador + ejecutor seq2seq con lo que ya tiene ARIS,
+y al final rehacer la interfaz (`ui/`, C#): chat a un lado, tiempo estimado de las tareas, «ARIS» bajo la esfera,
+partículas en órbita al hablar, medidor de RAM/disco/CPU/red, carpeta de trabajo y una consola bash.
 **Fabián habla con ARIS a la vez que tú:** sus frases salen en la conversación (p. ej. «Yo vivo en Cuba, Provincia -
 Municipio Camaguey»). No borres ni toques lo suyo; los datos inventados de tus pruebas, sí, al terminar.
 
