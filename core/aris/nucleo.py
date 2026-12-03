@@ -226,6 +226,8 @@ class Nucleo:
 
     _DE_TI = re.compile(r"\b(?:mi|mis|yo)\b", re.I)
     _GENERICAS = (None, "seguimiento", "definir", "libros_buscar", "consultar", "charla")
+    _DATO_TUYO = re.compile(r"\b(?:como se llama(?:ba)?|cual (?:es|era)|quien (?:es|era)|de que (?:raza|color|marca) "
+                            r"(?:es|era)|cuantos anos tiene|cuando (?:es|era|cumple)) (?:mi|mis) (\w+(?: \w+)?)$")
 
     def _sobre_ti(self, t, interpretado):
         """Una pregunta sobre algo tuyo que ya me contaste, dicha de una forma que la gramática no conoce
@@ -244,7 +246,9 @@ class Nucleo:
             i = interpretar(limpiar(d["texto"]))
             if i and i[0] == "perfil_decir" and palabras & set(clave(i[1].get("sujeto", "")).split()):
                 return "perfil_preguntar", {"sujeto": i[1]["sujeto"]}
-        return interpretado
+        # Pregunta por un dato tuyo que nunca me diste («cómo se llamaba mi perro»): no busco en los libros.
+        m = self._DATO_TUYO.search(clave(t))
+        return ("perfil_preguntar", {"sujeto": m.group(1)}) if m else interpretado
 
     def _revisar_lo_anterior(self, t):
         """Si la orden anterior la entendí por parecido, lo que dices ahora dice si acerté: «no, eso no»
