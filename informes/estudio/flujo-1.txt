@@ -1,0 +1,5 @@
+Abre el docmuneto Fundamentos de programacion web bloque 7 que esta en /home y ponmelo en pantalla completa para leermelo, tu tambien deberias de copiarlo a tu biblioteca
+crea un archivo llamado fundamentos.php dentro de la carpeta /PROYECTOS en la particion ARIS y habre el indice php
+abre el explorador de archivos
+abre la consola y ejecuta ls -la
+aris cierra sesion voy apagar la pc

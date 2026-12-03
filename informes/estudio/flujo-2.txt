@@ -1,0 +1,4 @@
+Abre el docmuneto Fundamentos de programacion web bloque 7 que esta en /home y ponmelo en pantalla completa para leermelo, tu tambien deberias de copiarlo a tu biblioteca
+abre el documento fundamentos bloque 5 que esta en el escritorio y ponlo en pantalla completa
+cierto, el archivo esta en /home/documentos/cosas perdon, haz lo que te pedi
+abre la consola y ejecuta ls -la

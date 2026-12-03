@@ -122,8 +122,10 @@ class MemoriaPorFechas(Base):
 class Seguridad(Base):
     def test_abrir_no_lanza_ordenes_del_sistema(self):
         self.sis.existe = lambda p: {"poweroff": "/usr/sbin/poweroff", "rm": "/usr/bin/rm"}.get(p)
-        for frase in ("abre poweroff", "ejecuta rm"):
-            self.assertIn("orden del sistema", self.di(frase))
+        self.assertIn("orden del sistema", self.di("abre poweroff"))
+        # «ejecuta X» es la consola: lo que borra o apaga no se lanza sin tu «aprueba N»
+        for frase in ("ejecuta rm", "ejecuta rm notas.txt", "ejecuta poweroff", "ejecuta ls; rm -rf ~"):
+            self.assertIn("aprobación", self.di(frase), frase)
         self.assertEqual(self.sis.lanzados, [])
 
     def test_red_sin_pickle_y_formato_antiguo(self):

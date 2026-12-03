@@ -199,7 +199,14 @@ class Nucleo:
             self.turno_actual = self.memoria.episodio("usuario", t)
             self._revisar_lo_anterior(t)
             oferta, self.oferta, self.habilidad_turno, self._fallo_turno = self.oferta, None, None, False
+            reintento, self.reintento = getattr(self, "reintento", None), None
             respuesta = self._contestar_oferta(t, oferta)
+            if respuesta is None:
+                respuesta = self._planificar(t)       # varias cosas en una frase, o «está en tal carpeta»
+            aclarado = self._aclaracion(t) if respuesta is None and reintento else None
+            if aclarado:
+                # «haz un video sobre PO» → no lo encontré → «Programacion Orientada a Objetos»: lo intento con eso
+                respuesta = self._hacer(reintento["nombre"], dict(reintento["params"], tema=aclarado), t, 0)
             if respuesta is None:
                 respuesta = self.resolver(t, 0)
             respuesta = self._pulir(respuesta)
@@ -244,6 +251,125 @@ class Nucleo:
     # Habilidades donde sí se enseñan órdenes: porque tú preguntaste cómo se pide algo.
     _ENSENAN_ORDENES = {"ayuda", "como_pedir", "que_orden"}
 
+    # --- el planificador: varias órdenes en una frase ------------------------------------------------------
+    _DONDE = re.compile(r"(?i)^(?:(?:cierto|perdon|perdona|ah|oye|no|ojo|bueno),?\s+)*(?:el (?:archivo|documento|pdf|fichero)|eso|"
+                        r"lo|la carpeta)?\s*(?:esta|está|estan|están|se encuentra|lo tengo|lo puse|lo guarde|lo guardé)\s+"
+                        r"(?:en|dentro de)\s+(?P<donde>.+?)(?:,?\s+(?:perdon|perdona|disculpa|sorry))?$")
+    _REPITE = re.compile(r"(?i)^(?:y )?(?:haz|has|hazme) (?:lo que te (?:pedi|pedí|dije)|lo mismo|lo de antes)|"
+                         r"(?:intentalo|inténtalo|prueba|hazlo) (?:otra vez|de nuevo|ahora)$")
+
+    def _planificar(self, t):
+        from .planificador import partir, ruta_hablada
+        entera = interpretar(t)
+        if entera and entera[0] in self._COMPUESTAS:
+            return None                           # «abre la consola y ejecuta ls» es una sola orden
+        pasos = partir(t)
+        unico = len(pasos) == 1
+        if unico and not (self._DONDE.match(t) and getattr(self, "plan_fallido", None)):
+            if entera and entera[0] in self._CON_ARCHIVO:
+                self.plan_fallido = t             # «está en tal carpeta» justo después: lo repito ahí
+            return None
+        hechos, repetido = [], False
+        for p in pasos:
+            m = self._DONDE.match(p)
+            if m:
+                carpeta = ruta_hablada(m.group("donde"))
+                if not carpeta:
+                    hechos.append((p, f"No encuentro la carpeta «{m.group('donde')}».", False))
+                    continue
+                self.pista_carpeta = carpeta
+                previo, self.plan_fallido = getattr(self, "plan_fallido", None), None
+                if previo and not repetido:
+                    repetido = True
+                    hechos.append((p, f"Vale, busco en {carpeta}.", True))
+                    self.pista_manda = True       # la carpeta que me corriges manda sobre la que dijiste antes
+                    try:
+                        hechos += self._pasos(partir(previo))
+                    finally:
+                        self.pista_manda = False
+                else:
+                    hechos.append((p, f"Vale, lo busco en {carpeta}.", True))
+                continue
+            if self._REPITE.match(p):
+                previo, self.plan_fallido = getattr(self, "plan_fallido", None), None
+                if previo and not repetido:
+                    repetido = True
+                    hechos += self._pasos(partir(previo))
+                elif not repetido:
+                    hechos.append((p, "No tengo nada pendiente de antes.", False))
+                continue
+            if repetido and self._ya_hecho(p, hechos):
+                continue                          # «cópiatelo» después de repetir lo que ya incluía copiarlo
+            hechos += self._pasos([p])
+        if not repetido and (any(not ok for _, _, ok in hechos) or
+                             any((interpretar(p) or ("",))[0] in self._CON_ARCHIVO for p in pasos)):
+            self.plan_fallido = t                 # si me dices dónde está o lo corriges, lo repito
+        return self._informe(hechos)
+
+    def _ya_hecho(self, p, hechos):
+        i = interpretar(p)
+        return bool(i) and i[0] in getattr(self, "_hecho_nombres", set())
+
+    # Órdenes que buscan un archivo: si luego me dices «está en tal carpeta», las repito allí.
+    _CON_ARCHIVO = {"abrir", "abrir_archivo", "documento_leer", "biblioteca_copiar", "crear_archivo"}
+    _COMPUESTAS = {"consola_ejecutar", "ensenar", "recordatorio", "apagar", "corregir", "buscar_web", "nota", "recordar"}
+    # «pónmelo», «léemelo», «cópiatelo», «ábrelo»: dependen de lo que hizo el paso anterior
+    _DEPENDE = re.compile(r"(?i)\b\w+(?:melo|mela|telo|tela|selo|lo|la|los|las)\b|\b(?:eso|ese|esa|esto)\b")
+
+    def _pasos(self, pasos):
+        from .planificador import corregir
+        salida = []
+        self._hecho_nombres = getattr(self, "_hecho_nombres", set())
+        self.en_plan = True
+        try:
+            return self._pasos_en_plan(pasos, salida, corregir)
+        finally:
+            self.en_plan = False
+
+    def _pasos_en_plan(self, pasos, salida, corregir):
+        fallo = False
+        for p in pasos:
+            if fallo and self._DEPENDE.search(clave(p)):
+                salida.append((p, f"No hice «{p}» porque el paso anterior no salió.", False))
+                continue
+            self.oferta = None                    # solo vale la oferta del último paso
+            self._fallo_turno, self._no_entendido = False, False
+            i = interpretar(p) or interpretar(corregir(p))
+            if i:
+                r = self._hacer(i[0], i[1], p, 1)
+                self._hecho_nombres.add(i[0])
+            else:
+                r = self.resolver(corregir(p), 1)
+            ok = not (self._fallo_turno or self._no_entendido)
+            if self._no_entendido:
+                r = f"Este paso no lo sé hacer todavía: «{p}»."
+            fallo = fallo or not ok
+            salida.append((p, str(r), ok))
+        return salida
+
+    def _informe(self, hechos):
+        self._hecho_nombres = set()
+        if not hechos:
+            return None
+        if len(hechos) == 1:
+            return hechos[0][1]
+        lineas = [f"{n}. {'' if ok else '✗ '}{texto}" for n, (_, texto, ok) in enumerate(hechos, 1)]
+        bien = sum(ok for _, _, ok in hechos)
+        voz = ("Hecho." if bien == len(hechos) else
+               f"Hice {bien} de {len(hechos)} cosas; te dejo en pantalla lo que no pude.")
+        largas = [texto for _, texto, ok in hechos if ok and len(texto) > 200]
+        if largas and bien == len(hechos):
+            voz = largas[-1]                      # si una era leerte algo, eso es lo que digo en voz alta
+        return Respuesta("\n".join(lineas), voz=voz)
+
+    @staticmethod
+    def _aclaracion(t):
+        """Un tema suelto, sin ser una orden ni una pregunta: «Programacion Orientada a Objetos», «me refiero a X»."""
+        t = re.sub(r"(?i)^(?:no,?\s+)?(?:me refiero a|quiero decir|o sea|osea|digo|es|sobre|de)\s+", "", t.strip())
+        if t and len(t.split()) <= 7 and "?" not in t and not interpretar(t) and not _PREGUNTA.match(t):
+            return t
+        return None
+
     def _contestar_oferta(self, t, oferta):
         """«sí» / «dale» / «hazlo» a lo que te ofrecí → lo hago; «no» → lo dejo. Otra cosa: sigue la conversación."""
         if not oferta:
@@ -277,7 +403,8 @@ class Nucleo:
 
     # El hilo de la conversación vivía solo en la RAM: cada reinicio (la carga en caliente, un corte, cerrar la
     # ventana) lo borraba y ARIS olvidaba de qué hablábamos. Ahora se guarda en la base de datos tras cada turno.
-    _CONTEXTO = ("tema_actual", "ultima_intencion", "ultima_orden")
+    # plan_fallido / pista_carpeta / objeto: «está en tal carpeta, haz lo que te pedí» y «ábrelo» tras reiniciarme.
+    _CONTEXTO = ("tema_actual", "ultima_intencion", "ultima_orden", "plan_fallido", "pista_carpeta", "objeto")
 
     def _guardar_contexto(self):
         if self.memoria.ruta == ":memory:":
@@ -350,6 +477,11 @@ class Nucleo:
         if macro:
             return self._macro(macro, profundidad)
         interpretado = interpretar(t)
+        if not interpretado and profundidad == 0:
+            from .planificador import corregir
+            c = corregir(t)
+            if c != t and interpretar(c):         # «habre el docmuneto» → «abre el documento»
+                t, interpretado = c, interpretar(c)
         if profundidad == 0:
             interpretado = self._sobre_ti(t, interpretado)
         if profundidad == 0 and self.esperando:
@@ -424,6 +556,7 @@ class Nucleo:
 
     def _no_se(self, t, etiqueta, sim):
         """Qué digo cuando no entiendo: si sospecho algo, lo propongo; si no, varío la frase."""
+        self._no_entendido = True
         base = (etiqueta or "").partition("/")[0]
         h = REGISTRO.get(base)
         try:
@@ -557,6 +690,8 @@ class Nucleo:
                 self.memoria.tarea_cerrar(tid, "hecha")
         except ErrorHabilidad as e:
             self._fallo_turno = True
+            if "tema" in inspect.signature(h.fn).parameters:
+                self.reintento = {"nombre": nombre, "params": dict(params)}   # si me aclaras el tema, lo reintento
             return str(e)
         except Exception as e:
             log.exception("fallo en la habilidad %s", nombre)

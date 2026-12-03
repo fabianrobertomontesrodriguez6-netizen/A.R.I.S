@@ -4,6 +4,7 @@
 «haz el video» → lo graba con tu voz clonada y lo monta; «hazlo con tu voz» → con la de ARIS (rápido).
 """
 import json
+import logging
 import os
 import re
 
@@ -13,6 +14,8 @@ from ..texto import clave, plano
 from . import AMARILLO, ErrorHabilidad, Respuesta, habilidad, seguir_en_fondo
 from .libros import _CONTEXTO, _calidad, _del_mapa, bib, pulir
 from .proyectos import abrir_en_editor
+
+log = logging.getLogger("aris")
 
 _trabajo = None          # el video en marcha (uno a la vez)
 _CODIGO = re.compile(r"^\s*(?:>>>|\$ |\.\.\. |def |class |import |from |for |if |while |print\(|return |git |"
@@ -233,13 +236,79 @@ def guion_desde_libros(ctx, tema):
     return "\n".join(md) + "\n", fuentes
 
 
+# Siglas que la gente usa al hablar: «un video sobre POO», «PO en python».
+_SIGLAS = {"po": "programación orientada a objetos", "poo": "programación orientada a objetos",
+           "oop": "programación orientada a objetos", "ia": "inteligencia artificial", "ml": "machine learning",
+           "bd": "bases de datos", "bbdd": "bases de datos", "so": "sistemas operativos", "js": "javascript",
+           "ts": "typescript", "css": "css", "mvc": "modelo vista controlador", "orm": "orm (mapeo objeto-relacional)",
+           "tdd": "desarrollo guiado por pruebas", "ci/cd": "integración y despliegue continuos",
+           "dom": "dom (modelo de objetos del documento)", "cli": "línea de comandos"}
+
+
+def sin_siglas(tema):
+    return re.sub(r"(?i)(?<![\w/])(?:ci/cd|[a-z]{2,4})(?![\w/])",
+                  lambda m: _SIGLAS.get(m.group(0).lower(), m.group(0)) if m.group(0).isupper() or
+                  m.group(0).lower() in ("po", "poo", "oop", "bbdd", "tdd", "mvc") else m.group(0), tema)
+
+
+def guion_investigando(ctx, tema):
+    """Los libros no lo tienen: lo busco en internet, me lo guardo en la biblioteca (para la próxima vez) y hago el
+    guion. Si aun así los libros no dan una definición clara, lo armo con lo que leí."""
+    from ..internet import SinInternet, aprender
+    w = getattr(ctx, "internet", None)
+    if not w:
+        raise ErrorHabilidad(f"No tengo «{tema}» en mis libros y esta ARIS no tiene internet para investigarlo.")
+    termino = _CONTEXTO.sub("", tema).strip() or tema
+    try:
+        docs = w.documentar(termino) or (w.documentar(tema) if termino != tema else [])
+    except SinInternet:
+        raise ErrorHabilidad(f"No tengo «{tema}» en mis libros y ahora no tengo internet para investigarlo.") from None
+    docs = [d for d in docs if not d.get("desambiguacion")]
+    if not docs:
+        raise ErrorHabilidad(f"Busqué «{tema}» en mis libros y en internet y no encontré nada claro. "
+                             "¿Me lo dices de otra forma?")
+    d = docs[0]
+    if ctx.biblioteca:
+        try:
+            aprender(ctx.biblioteca, d)
+            return guion_desde_libros(ctx, tema)
+        except ErrorHabilidad:
+            pass
+        except Exception:
+            log.exception("no pude aprenderme lo de internet")
+    return guion_desde_documento(tema, termino, d)
+
+
+def guion_desde_documento(tema, termino, d):
+    from .. import refinar
+    definicion, _ = refinar.mejores_frases(d["parrafos"], f"qué es {termino}", cuantas=1)
+    uso, _ = refinar.mejores_frases(d["parrafos"], f"para qué sirve {termino}", cuantas=2)
+    if not definicion:
+        raise ErrorHabilidad(f"Leí sobre «{tema}» en internet pero no saqué una explicación clara.")
+    if uso and clave(uso) == clave(definicion):
+        uso = ""
+    plural = plano(termino).lower().endswith("s")
+    titulo = tema[:1].upper() + tema[1:]
+    md = [f"# {titulo}", "> APRENDE", f"¿Sabes qué {'son' if plural else 'es'} {tema}?",
+          "Te lo explico en treinta segundos.", "",
+          "## tarjeta ¿Qué es? | DEFINICIÓN", _marcar(definicion, termino), ""]
+    if uso:
+        md += ["## tarjeta ¿Para qué sirve? | CLAVE", _marcar(uso, termino), ""]
+    md += [f"## final ¿Te sirvió? | Fuente: {d['titulo']}"[:90], "Guárdalo para cuando lo necesites, y sígueme para más."]
+    return "\n".join(md) + "\n", [d["titulo"]]
+
+
 # --- habilidades ----------------------------------------------------------------------------------------
 
 @habilidad("video_guion", "preparar el guion de un video con tus libros", "haz un video sobre las tuplas",
            requiere=True, accion=True)
 def video_guion(ctx, tema):
     _shorts(ctx)
-    md, fuentes = guion_desde_libros(ctx, tema)
+    tema = sin_siglas(tema)
+    try:
+        md, fuentes = guion_desde_libros(ctx, tema)
+    except ErrorHabilidad:
+        md, fuentes = guion_investigando(ctx, tema)     # no está en los libros: lo investigo en internet
     nombre = motor.slug(tema)
     ruta = os.path.join(_carpeta_guiones(ctx), f"{nombre}.md")
     n = 2

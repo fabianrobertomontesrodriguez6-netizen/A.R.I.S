@@ -58,6 +58,32 @@ _PATRONES = [
     ("ensenar", r"(?:si|cuando) (?:yo )?(?:te )?(?:digo|diga|escribo|escriba|pongo|ponga|pido|pida) "
                 r"(?P<frase>.+?),? (?:es que|significa|quiere decir|equivale a|haz|ejecuta|es) (?P<pasos>.+)", {}),
     ("corregir", r"eso (?:significa|era|quiere decir) (?P<comando>.+)", {}),
+    ("consola_ejecutar", r"(?:abre(?:me)? (?:la |una )?(?:consola|terminal) y )?(?:ejecuta|ejecutame|corre|correme|lanza)"
+                         r"(?: en (?:la |una )?(?:consola|terminal))?(?: el comando| la orden)? (?P<cmd>.+)", {}),
+    ("consola_ejecutar", r"(?:abre(?:me)? (?:la |una )?(?:consola|terminal) y )?(?:escribe|escribeme|pon|ponme|tira)"
+                         r" en (?:la |una )?(?:consola|terminal)(?: el comando| la orden)? (?P<cmd>.+)", {}),
+    ("consola_ejecutar", r"(?:abre(?:me)? (?:la |una )?(?:consola|terminal) y )(?:escribe|pon|tira)(?: el comando| la orden)? "
+                         r"(?P<cmd>.+)", {}),
+    # --- el día a día: apagar, crear archivos, pantalla completa, leer y copiar documentos ---
+    ("apagar", r"(?:(?:aris|oye),? )?(?:cierra|cerrar|cierrame|termina) (?:la |mi )?sesion(?:\b.*)?", {"modo": "sesion"}),
+    ("apagar", r"(?:(?:aris|oye),? )?(?:apaga|apagar|apagame|apagate y apaga) (?:la pc|el pc|el equipo|el ordenador|la computadora"
+               r"|la compu|la maquina|el portatil|la laptop|todo)(?:\b.*)?", {"modo": "apagar"}),
+    ("apagar", r"(?:(?:aris|oye),? )?(?:reinicia|reiniciar|reiniciame) (?:la pc|el pc|el equipo|el ordenador|la computadora"
+               r"|la compu|la maquina|el portatil|la laptop)(?:\b.*)?", {"modo": "reiniciar"}),
+    ("crear_archivo", r"(?:crea|creame|crear|haz|hazme|genera|generame) (?:un |el |una )?(?:nuevo )?(?:archivo|fichero|script)"
+                      r"(?P<que> .+)", {}),
+    ("crear_archivo", r"(?:crea|creame|crear) (?:un |el )?(?P<que>[\w.-]+\.[a-z0-9]{1,5}\b.*)", {}),
+    ("pantalla_completa", r"(?:pon|ponlo|ponla|ponmelo|ponmela|pon eso|dejalo|dejala|ponme(?: eso)?) (?:en )?(?:a )?"
+                          r"pantalla completa.*", {}),
+    ("pantalla_completa", r"(?:maximiza|maximizalo|maximizala|agrandalo|agrandala)(?: (?:eso|la ventana))?", {}),
+    ("pantalla_completa", r"(?:quita|quitale|sal de) (?:la )?pantalla completa.*", {"quitar": "si"}),
+    ("documento_leer", r"(?:leemelo|leemela|leelo en voz alta|leermelo|leermela|leeme (?:eso|ese documento|el documento|el pdf)"
+                       r"|lee(?:me)? en voz alta(?: eso)?)", {}),
+    ("documento_leer", r"(?:leeme|lee) (?:en voz alta )?(?:el |ese |este )?(?:documento|pdf|archivo) (?P<que>.+)", {}),
+    ("biblioteca_copiar", r"(?:copiatelo|copiatela|copialo|copiala|guardatelo|guardatela|anadelo|agregalo|copiarlo|copiarla)"
+                          r"(?: (?:a|en) (?:tu|la|mi) biblioteca)?(?: tambien)?", {}),
+    ("biblioteca_copiar", r"(?:copia|copiate|guarda|guardate|anade|agrega|mete) (?:el |ese |este )?(?:documento |archivo |pdf )?"
+                          r"(?P<que>.+?)? (?:a|en) (?:tu|la) biblioteca", {}),
     # --- preguntas SOBRE una orden («cómo te pongo a X», «qué comando uso para X»): explicar, no hacer ---
     ("como_pedir", r"(?:y )?(?:como|que) (?:te |le )?(?:pongo|pido|mando|ordeno|digo|escribo|tengo que (?:decir|pedir|poner)(?:te)?"
                    r"|debo (?:decir|pedir)(?:te)?|te (?:tengo|debo) que (?:decir|pedir)|hay que decir(?:te)?) "
@@ -637,7 +663,7 @@ EJEMPLOS["video_abrir"] = ["abre el video", "quiero ver el video", "ponme el ult
 EJEMPLOS["rehacer_dia"] = ["haz lo mismo que ayer", "abre lo que tenia abierto ayer", "repite lo de ayer",
                            "recupera lo que abri ayer"]
 # «intención/valor»: la etiqueta lleva fijo el parámetro que dice PARAMETRO_FIJO.
-PARAMETRO_FIJO = {"charla": "tipo", "volumen": "modo", "musica": "modo", "brillo": "modo", "cronometro": "modo"}
+PARAMETRO_FIJO = {"charla": "tipo", "apagar": "modo", "volumen": "modo", "musica": "modo", "brillo": "modo", "cronometro": "modo"}
 EJEMPLOS["charla/estado"] = ["como estas", "como te encuentras", "que tal estas", "como te va", "todo bien",
                             "como te encuentras hoy", "que tal te va"]
 EJEMPLOS["charla/gracias"] = ["gracias", "te lo agradezco", "muchas gracias por todo", "eres muy amable",
@@ -823,3 +849,14 @@ class Clasificador:
             return None, 0.0
         etq = max(p, key=p.get)
         return etq, p[etq]
+
+EJEMPLOS["apagar/sesion"] = ["cierra sesion", "cierra mi sesion que me voy", "aris cierra la sesion"]
+EJEMPLOS["apagar/apagar"] = ["apaga la pc", "apaga el equipo que me voy a dormir", "voy a apagar la pc"]
+EJEMPLOS["apagar/reiniciar"] = ["reinicia la pc", "reinicia el ordenador"]
+EJEMPLOS["crear_archivo"] = ["crea un archivo llamado notas.txt en el escritorio", "creame index.php en mi proyecto",
+                             "haz un archivo nuevo prueba.py en descargas"]
+EJEMPLOS["pantalla_completa"] = ["ponlo en pantalla completa", "pon la ventana en pantalla completa", "maximizalo"]
+EJEMPLOS["documento_leer"] = ["leemelo", "leeme el documento en voz alta", "lee el pdf en voz alta"]
+EJEMPLOS["biblioteca_copiar"] = ["copiatelo a tu biblioteca", "guarda ese documento en tu biblioteca", "copialo"]
+EJEMPLOS["consola_ejecutar"] = ["abre la consola y ejecuta ls -la", "ejecuta git status", "corre npm install en la terminal",
+                                "pon en la consola htop"]

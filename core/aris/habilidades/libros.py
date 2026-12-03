@@ -461,6 +461,9 @@ def leer(ctx):
 
 @habilidad("seguir_leyendo", "seguir leyendo el libro", "sigue leyendo")
 def seguir_leyendo(ctx):
+    if getattr(ctx, "lectura_doc", None):          # un documento que te estoy leyendo en voz alta
+        from .trabajo import siguiente_trozo
+        return siguiente_trozo(ctx)
     if not ctx.pasaje:
         raise ErrorHabilidad("No estoy leyendo nada. Di «lee el libro …» o pregúntame algo.")
     if ctx.pasaje.get("wiki"):

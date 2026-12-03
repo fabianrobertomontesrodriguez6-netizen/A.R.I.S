@@ -64,9 +64,90 @@ def _alias(ctx):
     return a
 
 
+# Programas por lo que hacen: «el explorador de archivos» es el que tu sistema usa para abrir carpetas (Dolphin),
+# «la consola» tu terminal (Konsole)… Se pregunta al sistema (xdg-mime, kdeglobals): si cambias de programa, ARIS
+# lo sigue sin tocar nada.
+_PAPELES = [
+    (r"(?:explorador|gestor|administrador|navegador|visor) de (?:archivos|carpetas|ficheros)|explorador|"
+     r"gestor de archivos|mis archivos|los archivos|el finder", ("mime", "inode/directory")),
+    (r"terminal|consola|la shell|bash|linea de comandos|linea de ordenes|prompt", ("terminal", None)),
+    (r"navegador(?: web)?|(?:el )?internet|browser|explorador web", ("mime", "x-scheme-handler/https")),
+    (r"editor de texto|bloc de notas|editor de notas|block de notas", ("mime", "text/plain")),
+    (r"editor de codigo|el ide|editor de programacion", ("orden", ["code"])),
+    (r"(?:visor|lector) de (?:pdf|documentos)|el lector de pdf", ("mime", "application/pdf")),
+    (r"reproductor(?: de (?:video|videos|peliculas))?|reproductor de video", ("mime", "video/mp4")),
+    (r"reproductor de musica|(?:la )?musica", ("mime", "audio/x-vorbis+ogg")),
+    (r"(?:visor|galeria) de (?:imagenes|fotos)|las fotos|la galeria", ("mime", "image/png")),
+    (r"(?:el )?(?:gestor|cliente|programa) de correo|el correo|el email|el mail", ("mime", "x-scheme-handler/mailto")),
+    (r"calculadora", ("orden", ["kcalc", "gnome-calculator", "qalculate-qt", "galculator"])),
+    (r"(?:la )?configuracion(?: del sistema)?|(?:los )?ajustes(?: del sistema)?|preferencias del sistema",
+     ("orden", ["systemsettings", "gnome-control-center"])),
+    (r"monitor del sistema|administrador de tareas|gestor de tareas|el task manager",
+     ("orden", ["plasma-systemmonitor", "ksysguard", "gnome-system-monitor"])),
+    (r"tienda(?: de (?:aplicaciones|apps|programas))?|el discover", ("orden", ["plasma-discover", "gnome-software"])),
+    (r"captura(?:dor)? de pantalla|spectacle", ("orden", ["spectacle"])),
+]
+
+
+def _desktop(nombre):
+    for d in (os.path.expanduser("~/.local/share/applications"), "/usr/share/applications",
+              "/var/lib/flatpak/exports/share/applications", "/var/lib/snapd/desktop/applications"):
+        r = os.path.join(d, nombre)
+        if os.path.isfile(r):
+            return r
+    return None
+
+
+def _terminal(ctx):
+    try:
+        with open(os.path.expanduser("~/.config/kdeglobals"), encoding="utf-8") as f:
+            m = re.search(r"(?m)^TerminalApplication=(\S+)", f.read())
+        if m and ctx.sistema.existe(m.group(1)):
+            return m.group(1)
+    except OSError:
+        pass
+    return next((t for t in ("konsole", "gnome-terminal", "xfce4-terminal", "kitty", "alacritty", "x-terminal-emulator")
+                 if ctx.sistema.existe(t)), None)
+
+
+def por_su_papel(ctx, texto):
+    """(orden para lanzarlo, nombre bonito) del programa que hace eso, o None."""
+    k = clave(_ARTICULO.sub("", texto)).strip()
+    for patron, (tipo, valor) in _PAPELES:
+        if not re.fullmatch(rf"(?:el |la |los |las |mi |un |una )?(?:{patron})", k):
+            continue
+        if tipo == "terminal":
+            t = _terminal(ctx)
+            return ([t], t) if t else None
+        if tipo == "orden":
+            exe = next((o for o in valor if ctx.sistema.existe(o)), None)
+            return ([exe], exe) if exe else None
+        rc, app = ctx.sistema.ejecutar(["xdg-mime", "query", "default", valor])
+        ruta = _desktop(app.strip()) if rc == 0 and app.strip() else None
+        if ruta:
+            nombre = re.sub(r"(?i)^org\.\w+\.|application_\w+|\.desktop$", "", os.path.basename(ruta))
+            if valor == "inode/directory":
+                return (["gio", "launch", ruta, ctx.raiz_busqueda], nombre.lower())
+            return (["gio", "launch", ruta], nombre.lower())
+    return None
+
+
+_ES_DOCUMENTO = re.compile(r"(?i)\b(?:documento|(?<!de )archivo|fichero|(?<!de )pdf|libro|que esta en|que está en|esta en|está en)\b"
+                           r"|\.[a-z0-9]{1,5}\b|/")
+
+
 @habilidad("abrir", "abrir un programa, archivo o carpeta", "abre firefox", requiere=True,
            accion=True)
 def abrir(ctx, objetivo):
+    from .trabajo import abrir_archivo
+    if _ES_DOCUMENTO.search(objetivo) and not os.path.isdir(os.path.expanduser(objetivo.strip())):
+        return abrir_archivo(ctx, objetivo)      # «abre el documento X que está en descargas»: por parecido
+    papel = por_su_papel(ctx, objetivo)
+    if papel:
+        orden, nombre = papel
+        ctx.sistema.lanzar(orden)
+        ctx.ultimo_abierto = nombre
+        return f"Abriendo {nombre}."
     obj = _ARTICULO.sub("", objetivo).strip()
     obj = re.sub(r"(?i)^(?:(?:la|mi) )?carpeta (?=\S)", "", obj) or obj
     obj = re.sub(r"(?i)^de (?=\S)", "", obj) or obj
@@ -104,6 +185,10 @@ def abrir(ctx, objetivo):
         return f"Abriendo {encontrados[0]}."
     if encontrados:
         return listar_resultados(ctx, encontrados, f"Hay varios «{obj}»")
+    try:
+        return abrir_archivo(ctx, objetivo)      # quizá con erratas o con otras palabras
+    except ErrorHabilidad:
+        pass
     raise ErrorHabilidad(f"No encontré ningún programa ni archivo llamado «{obj}».")
 
 
