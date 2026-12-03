@@ -69,6 +69,10 @@ ARIS le llame «Señor»). Al empezar, dile en una línea dónde lo dejaste (sec
   tuyos, qué cambió de verdad, qué queda y archivos tocados.
 - Numeración del día: «AAAA-MM-DD - NN - tema.pdf»; estudio: «Estudio NN - fecha hora - tema.pdf».
 
+- **Libro de ARIS (Fabián, 3 dic):** `Informes ARIS/Libro de ARIS/Libro de ARIS.docx`, libro vivo con diagramas de
+  flujo, estructura, gráficos y enlaces neuronales reales. **Al terminar cada tarea, además del informe, añádele lo
+  nuevo** (capítulo o sección + entrada en el diario). Cómo: `Informes ARIS/Libro de ARIS/fuentes/LEEME.md`.
+
 ## Estudio horario (guiarla cada hora)
 
 Desde el 2 dic, ~17:25 la ronda horaria es **solo medir e informar** (regla de arriba): `informes/estudio.py`
