@@ -94,7 +94,20 @@ def encontrar(ctx, texto, carpeta=None):
             vistos = empatados
             break
     if vistos:
+        # El mismo archivo en varios formatos (.docx y .pdf): si dijiste cuál, ese; si no, pregunto «la de pdf…»
+        quiere = (".pdf",) if re.search(r"(?i)\bpdf\b", t) else (".docx", ".doc", ".odt") \
+            if re.search(r"(?i)\b(?:word|docx)\b", t) else None
+        raices = {os.path.splitext(r)[0] for _, r in vistos}
+        if quiere and len(raices) == 1:
+            elegido = next((r for _, r in vistos if r.lower().endswith(quiere)), None)
+            if elegido:
+                return elegido
         from .archivos import listar_resultados
+        if len(raices) == 1:
+            listar_resultados(ctx, [r for _, r in vistos[:6]], "")
+            formatos = " o ".join(os.path.splitext(r)[1].lstrip(".").upper() for _, r in vistos[:3])
+            raise ErrorHabilidad(f"Tengo «{os.path.basename(raices.pop())}» en {formatos}. ¿Cuál abro? "
+                                 "(«la de pdf», «la de word»)")
         raise ErrorHabilidad(listar_resultados(ctx, [r for _, r in vistos[:6]], f"Hay varios parecidos a «{nombre}»"))
     lugar = f" en {donde}" if donde else ""
     raise ErrorHabilidad(f"No encontré «{nombre or t}»{lugar}. ¿En qué carpeta está?")

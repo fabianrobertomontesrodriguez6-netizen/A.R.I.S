@@ -62,6 +62,13 @@ def buscar(ctx, nombre):
            requiere=True, accion=True)
 def abrir_resultado(ctx, n):
     k = plano(n).lower()
+    formato = {"pdf": (".pdf",), "word": (".docx", ".doc", ".odt"), "docx": (".docx",), "odt": (".odt",)}.get(k)
+    if formato:                                  # «la de pdf» después de «hay varios: el .docx y el .pdf»
+        ruta = next((r for r in ctx.ultimos_resultados if r.lower().endswith(formato)), None)
+        if not ruta:
+            raise ErrorHabilidad(f"En la última búsqueda no hay ninguno en {k.upper() if k != 'word' else 'Word'}.")
+        from .trabajo import abrir_archivo
+        return abrir_archivo(ctx, ruta)
     i = ORDINALES.get(k) or int(k)
     if not 1 <= i <= len(ctx.ultimos_resultados):
         raise ErrorHabilidad("No tengo ese número en la última búsqueda.")

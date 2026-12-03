@@ -36,6 +36,12 @@ def limpiar(texto):
     m = re.search(r"(?i)[, ]*por favor$", plano(t))
     if m:
         t = t[:m.start()]
+    # «tus tareas pendientes, aris»: mi nombre al final también es solo para llamarme (antes «las tuyas aris» era un saludo)
+    m = re.search(r"(?i)(?<=\w)[, ]+aris$", plano(t))
+    if m and not re.fullmatch(r"(?i)(?:hola|hey|oye|buenas|buenos dias|buenas tardes|buenas noches|adios|gracias|ok)",
+                              plano(t[:m.start()]).strip()):
+        t = t[:m.start()]
+    t = re.sub(r"(?i)^haber\b", "a ver", t)            # «haber aris» se escribe rápido por «a ver, ARIS»
     return normalizar_habla(t.strip())
 
 

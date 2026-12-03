@@ -1,6 +1,7 @@
 """El cerebro: recibe texto, decide qué hacer, aplica permisos y responde."""
 import inspect
 import logging
+import os
 import re
 import threading
 import time
@@ -28,7 +29,7 @@ _TEMA_SUELTO = re.compile(r"(?i)^(?:(?:el|la|los|las|un|una|y|sobre)\s+)?[\wáé
 _AUTO = object()
 # Lo que pregunto cuando falta un dato, en vez de decir «no te entendí».
 _PREGUNTAS = {
-    "abrir": "¿Qué abro?", "buscar": "¿Qué busco?", "recordatorio": "¿Qué te recuerdo, y cuándo?",
+    "abrir": "¿Qué abro?", "buscar": "¿Qué busco?", "carta_crear": "¿A qué empresa va dirigida la carta?", "recordatorio": "¿Qué te recuerdo, y cuándo?",
     "recordar": "¿Qué anoto?", "definir": "¿Qué quieres que te explique?",
     "libros_buscar": "¿Qué busco en tus libros?", "crear_proyecto": "¿Cómo se llama el proyecto?",
     "abrir_proyecto": "¿Qué proyecto abro?", "papelera": "¿Qué archivo mando a la papelera?",
@@ -238,7 +239,7 @@ class Nucleo:
     _EXPLICITAS = {
         "video_guion": r"\bvideos?\b|\bguion|\bshorts?\b", "video_nuevo": r"\bvideos?\b|\bguion", "video_hacer": r"\bvideos?\b",
         "entrenarse": r"entren", "entrenarse_github": r"github", "entrenarse_ia": r"\bias?\b|groq|inteligencia",
-        "documento_crear": r"documento|\bword\b|\bpdf\b|informe", "crear_proyecto": r"proyecto",
+        "documento_crear": r"documento|\bword\b|\bpdf\b|informe", "carta_crear": r"carta|solicitud|candidatura|presentacion", "crear_proyecto": r"proyecto",
         "papelera_vaciar": r"papelera", "correo_borrar": r"correo|mail|papelera",
     }
 
@@ -493,7 +494,7 @@ class Nucleo:
     # ventana) lo borraba y ARIS olvidaba de qué hablábamos. Ahora se guarda en la base de datos tras cada turno.
     # plan_fallido / pista_carpeta / objeto: «está en tal carpeta, haz lo que te pedí» y «ábrelo» tras reiniciarme.
     _CONTEXTO = ("tema_actual", "ultima_intencion", "ultima_orden", "plan_fallido", "pista_carpeta", "objeto",
-                 "ultimo_libro", "plan_b")
+                 "ultimo_libro", "plan_b", "borrador", "direccion_hallada")
 
     def _guardar_contexto(self):
         if self.memoria.ruta == ":memory:":
@@ -598,6 +599,17 @@ class Nucleo:
                 self.examen = None                  # me pides otra cosa: dejo la pregunta sin nota
             else:
                 return calificar_respuesta(self, t)     # lo que digo es la respuesta a su pregunta
+        ruta_pegada = os.path.expanduser(t.strip().strip("'\"")) if t.strip()[:1] in "/~'\"" else None
+        if not interpretado and ruta_pegada and os.path.exists(ruta_pegada):
+            # Una ruta pegada tal cual: la abro (antes la red la confundía con otra orden, como hacer una carta)
+            return self._hacer("abrir_archivo" if os.path.isfile(ruta_pegada) else "abrir",
+                               {"que": ruta_pegada} if os.path.isfile(ruta_pegada) else {"objetivo": ruta_pegada},
+                               t, profundidad)
+        if not interpretado and getattr(self, "borrador", None) and re.fullmatch(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", t.strip()):
+            return self._hacer("correo_enviar", {"para": t.strip()}, t, profundidad)   # la dirección para el borrador
+        if not interpretado and re.fullmatch(r"\d+", t.strip()):
+            # Un número suelto sin nada pendiente: no lo busco en los libros (salían cosas como «(1, 2) (1, 3)»)
+            return f"¿{t.strip()} de qué, Señor? No tengo nada pendiente que se responda con un número."
         if interpretado and interpretado[0] == "como_pedir" and not que_orden(self, interpretado[1].get("orden")):
             interpretado = None      # «cómo hago para que mi código compile» no pregunta por una orden mía
         if interpretado and interpretado[0] in ("libros_buscar", "definir") and self.clasificador.con_sentido:
@@ -758,7 +770,9 @@ class Nucleo:
                 pid = self.memoria.pendiente_crear(nombre, params, descripcion)
                 self.emitir("pedir_aprobacion",
                             {"pendiente": pid, "descripcion": descripcion, "habilidad": nombre})
-                texto = f"Necesito tu aprobación para {descripcion}. Di «aprueba {pid}» o «rechaza {pid}»."
+                texto = (f"Necesito tu aprobación para {descripcion.rstrip()}\n\nDi «aprueba {pid}» o «rechaza {pid}»."
+                         if "\n" in descripcion else
+                         f"Necesito tu aprobación para {descripcion}. Di «aprueba {pid}» o «rechaza {pid}».")
                 if "\n" in descripcion:          # una lista: en voz, solo lo primero
                     return Respuesta(texto, voz=f"Necesito tu aprobación para {_titulo(descripcion)}. Te dejo la "
                                                 f"lista en pantalla. Di aprueba {pid} o rechaza {pid}.")

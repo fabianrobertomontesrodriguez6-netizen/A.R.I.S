@@ -67,4 +67,4 @@ def habilidad(nombre, descripcion, ejemplo, nivel=VERDE, requiere=False, accion=
 # Cada módulo registra sus habilidades al importarse.
 from . import (archivos, basicas, codigo, conversacion, correo, equipo, escritorio, github, libros, mapa,  # noqa: E402,F401
                idiomas, persona, plantillas, proyectos, repos, saber, tareas, utiles, videos, web,
-               documentos, ia_externa, progreso, trabajo)
+               documentos, ia_externa, progreso, trabajo, cartas)

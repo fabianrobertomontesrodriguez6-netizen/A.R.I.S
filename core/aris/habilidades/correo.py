@@ -122,12 +122,13 @@ def correo_leer(ctx, n=None, de=None):
 
 
 @habilidad("correo_buscar", "buscar correos de alguien o sobre algo", "busca correos de Juan", requiere=True)
-def correo_buscar(ctx, de):
+def correo_buscar(ctx, de, remitente=None):
     de = re.sub(r"(?i)^(?:el|la|los|las)\s+", "", de.strip(" ?.¿"))
-    encontrados = _intentar(_correo(ctx).buscar, de, 8)
+    encontrados = _intentar(_correo(ctx).buscar, de, 8, remitente)
+    lugar = f" de {remitente[:1].upper() + remitente[1:]}" if remitente else ""
     if not encontrados:
-        return f"No encuentro correos de ni sobre «{de}» en tu bandeja de entrada."
-    return _mostrar(ctx, encontrados, f"Correos de o sobre «{de}»:")
+        return f"No encuentro correos{lugar} que hablen de «{de}» en tu buzón."
+    return _mostrar(ctx, encontrados, f"Correos{lugar} sobre «{de}»:")
 
 
 # --- importancia ------------------------------------------------------------------------------------

@@ -280,6 +280,22 @@ _PATRONES = [
     ("preguntar_ia", r"(?:preguntale|pregunta|preguntarle|consulta|consultale)(?: a)? (?:la |una )?(?:ia|inteligencia artificial"
                      r"|groq)(?:,| sobre| acerca de| por)? (?P<pregunta>.+)", {}),
     # --- documentos: redactar, resumir, libros libres ---
+    # correo: la dirección de alguien, mandar el borrador, buscar en tus correos
+    ("correo_direccion", r"(?:busca(?:me)?|encuentra(?:me)?|dime|cual es|averigua|consigue(?:me)?|sabes)(?: cual es)?(?: el| la)?"
+                         r" (?:correo|email|e-mail|mail|direccion de correo|direccion de email|correo electronico)(?: electronico)?"
+                         r" (?:de|del|de la) (?P<quien>.+)", {}),
+    ("correo_enviar", r"(?:mandal[ao]|envial[ao]|mandasel[ao]|enviasel[ao]|mandal[ao]s|manda(?:la|lo|sela)?|envia(?:la|lo|sela)?)"
+                      r"(?: a| al correo| a la direccion| por correo a)? (?P<para>[\w.+-]+@[\w-]+(?:\.[\w-]+)+)", {}),
+    ("correo_buscar", r"(?:busca(?:me)?|mira|revisa|encuentra(?:me)?) (?:en|entre) (?:mis|tus|los) (?:correos?|emails?|mails?)"
+                      r"(?: (?:de|en|que me (?:mando|envio|llego de)) (?P<remitente>linkedin|infojobs|indeed|computrabajo|tecnoempleo|glassdoor))?"
+                      r"(?: (?:el|la|los|las|un|una|algo|alguna|algun))?(?: (?:solicitud|oferta|correo|mensaje|email|anuncio|vacante)s?)?"
+                      r"(?: de empleo| de trabajo)?(?: (?:de|del|de la|sobre|que hable de|que diga))? (?P<de>.+)", {}),
+    # cartas (antes de documento_crear): «haz una solicitud de empleo a Excelia», «escríbeme una carta de presentación para X»
+    ("carta_crear", r"(?:hazme|haz|crea|creame|redacta|redactame|escribe|escribeme|genera|generame|preparame|prepara|necesito)"
+                    r"(?: una| un| la| mi)?(?: carta de)? (?P<tipo>solicitud(?: de (?:empleo|trabajo))?|presentacion|candidatura"
+                    r"|carta(?: de (?:solicitud de )?(?:empleo|trabajo))?)(?: de (?:empleo|trabajo))?"
+                    r"(?: (?:a|para|en|dirigida a|con destino a) (?P<empresa>.+?))?"
+                    r"(?: (?:para|como) (?:el )?(?:puesto|cargo|plaza) de (?P<puesto>.+))?", {}),
     ("documento_crear", r"(?:hazme|haz|crea|creame|redacta|redactame|escribe|escribeme|genera|generame|preparame|prepara)"
                         r" (?:un|el|una) (?:documento|informe|word|pdf|apunte|apuntes|ficha)(?: en (?:pdf|word|docx))?"
                         r" (?:sobre|de|acerca de|del|de la) (?P<tema>.+?)(?: en (?P<formato>pdf|word|docx))?", {}),
@@ -303,7 +319,16 @@ _PATRONES = [
     ("pendientes", r"(?:muestrame|dime|ensename|lista|listame|leeme|revisa)?(?: las| mis| tus)? ?tareas(?: pendientes| sin terminar"
                    r"| a medias| en curso| sin acabar)?|(?:hay|tienes|tengo) (?:alguna |algo )?(?:tareas?|algo) (?:pendientes?"
                    r"|a medias|sin terminar|en curso)|que (?:ha )?quedado pendiente|que quedo pendiente", {}),
-    ("tarea_retomar", rf"(?:retoma|reanuda|continua|sigue con|termina|acaba|reintenta|vuelve a (?:intentar|hacer|empezar))(?: con)?"
+    # «cuáles son las tareas pendientes», «qué tareas tengo sin terminar» (antes respondía con un libro de GitHub)
+    ("pendientes", r"(?:cuales|que|dime cuales|dime que) (?:son|hay|tengo|tienes|quedan|me quedan|te quedan)?\s*(?:las |mis |tus )?"
+                   r"tareas(?: (?:tengo|tienes|hay|quedan|me quedan|te quedan))?(?: pendientes| sin terminar| a medias| sin acabar)?"
+                   r"(?: hay| tengo| tienes| quedan)?", {}),
+    ("pendientes", r"(?:las |mis |tus )?tareas (?:pendientes|sin terminar|a medias|sin acabar)", {}),
+    # «realiza las tareas», «haz las tareas pendientes»: te enseño cuáles hay y te pregunto por cuál empiezo
+    ("tarea_retomar", r"(?:realiza|haz|hazme|ejecuta|termina|acaba|completa|retoma|reanuda|continua con|sigue con|ponte con)"
+                      r"(?: todas)?(?: las| mis| tus)? tareas(?: pendientes| sin terminar| a medias| sin acabar| que quedaron)?", {}),
+    ("tarea_retomar", rf"(?:retoma|reanuda|continua|sigue con|termina|acaba|reintenta|vuelve a (?:intentar|hacer|empezar)"
+                      rf"|haz|hazme|realiza|ejecuta|completa)(?: con)?"
                       rf" (?:la )?tarea(?: numero)? (?P<n>\d+|{_ORD}|ultima|uno|una|dos|tres|cuatro|cinco)", {}),
     ("tarea_retomar", rf"(?:retoma|retomala|reanuda|reanudala|reintenta|reintentala)(?: la| el)?(?: numero)?"
                       rf"(?: (?P<n>\d+|{_ORD}|ultima|uno|una|dos|tres|cuatro|cinco))?(?: tarea)?", {}),
@@ -500,6 +525,7 @@ _PATRONES = [
     ("volumen", r"(?:bajale|bajalo|menos volumen|mas bajo|baja(?:le|lo)?(?: un poco| un poquito)?(?: al| el| a la)? (?:sonido|volumen|audio|musica))", {"modo": "bajar"}),
     ("abrir", r"(?:abre|abrir|abreme|abre algo|inicia|lanza|ejecuta)", {}),
     ("abrir_resultado", rf"abre (?:el |la )?(?:resultado )?(?:numero )?(?P<n>\d+|{_ORD})", {}),
+    ("abrir_resultado", r"(?:abre(?:me)? )?(?:la|el|los) (?:de|en|del|version en|version de|que esta en) (?:formato )?(?P<n>pdf|word|docx|odt)", {}),
     ("abrir", r"(?:abre|abrir|inicia|lanza|ejecuta) (?P<objetivo>.+)", {}),
     ("cerrar", r"(?:cierralo|cierrala|quitalo|cierra(?:lo|la)? (?:eso|ese|esa|ya)|cierra lo que abriste"
                r"|cierra el ultimo|cierra)", {}),
@@ -710,6 +736,11 @@ EJEMPLOS["entrenarse_ia"] = ["aprende de la ia", "entrenate con la inteligencia 
                              "mejora con la ia"]
 EJEMPLOS["preguntar_ia"] = ["preguntale a la ia que es docker", "consulta a la inteligencia artificial como hago un join",
                             "pregunta a groq por las tuplas"]
+EJEMPLOS["correo_direccion"] = ["busca el correo de excelia", "cual es el email de la empresa acme"]
+EJEMPLOS["correo_enviar"] = ["mandala a rrhh@empresa.com", "enviasela a juan@ejemplo.es"]
+EJEMPLOS["carta_crear"] = ["haz una solicitud de empleo a excelia", "escribeme una carta de presentacion para google",
+                           "redacta una solicitud de trabajo para mercadona para el puesto de cajero",
+                           "hazme una carta de solicitud de empleo para la empresa acme"]
 EJEMPLOS["documento_crear"] = ["hazme un documento sobre las tuplas", "redacta un informe de git", "creame un pdf sobre python",
                                "escribe un word sobre las listas", "prepara unos apuntes de sql"]
 EJEMPLOS["documento_resumir"] = ["resume el documento informe.docx", "de que trata el pdf manual.pdf",

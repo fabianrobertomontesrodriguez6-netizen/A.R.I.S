@@ -200,6 +200,21 @@ _ES_DOCUMENTO = re.compile(r"(?i)\b(?:documento|(?<!de )archivo|fichero|(?<!de )
            accion=True)
 def abrir(ctx, objetivo):
     from .trabajo import abrir_archivo
+    # «abre el explorador de archivos en /home/rocko/documents»: el gestor de archivos en esa carpeta (antes buscaba
+    # un archivo llamado «explorador de archivos»)
+    m = re.match(r"(?i)^(?:el |la |mi )?(?:explorador|gestor|administrador|navegador|visor) de (?:archivos|ficheros|carpetas)"
+                 r"|^(?:dolphin|nautilus|thunar|nemo)\b", objetivo.strip())
+    if m:
+        resto = re.sub(r"(?i)^\s*(?:en|de|dentro de|sobre)\s+(?:la carpeta\s+)?", "", objetivo.strip()[m.end():]).strip()
+        from .. import planificador
+        carpeta = (planificador.ruta_hablada(resto) if resto else None) or (ctx.raiz_busqueda if not resto else None)
+        if not carpeta:
+            raise ErrorHabilidad(f"No encuentro la carpeta «{resto}».")
+        from .codigo import fijar_carpeta_trabajo
+        fijar_carpeta_trabajo(ctx, carpeta)
+        ctx.sistema.lanzar(["xdg-open", carpeta])
+        ctx.ultimo_abierto = "gestor de archivos"
+        return f"Abriendo el gestor de archivos en {carpeta}."
     ficha = lanzar_ficha(ctx, objetivo)
     if ficha:
         return ficha

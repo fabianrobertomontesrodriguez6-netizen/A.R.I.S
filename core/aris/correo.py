@@ -50,6 +50,10 @@ CREATE TABLE IF NOT EXISTS correos(
 CREATE TABLE IF NOT EXISTS eventos_avisados(clave TEXT PRIMARY KEY, ts REAL);
 CREATE TABLE IF NOT EXISTS correo_reglas(patron TEXT PRIMARY KEY, nivel TEXT NOT NULL, ts REAL);
 """
+# Servidores de salida (para enviar) de los proveedores más comunes
+SMTP = {"gmail.com": "smtp.gmail.com", "googlemail.com": "smtp.gmail.com", "outlook.com": "smtp-mail.outlook.com",
+        "hotmail.com": "smtp-mail.outlook.com", "live.com": "smtp-mail.outlook.com", "yahoo.com": "smtp.mail.yahoo.com",
+        "yahoo.es": "smtp.mail.yahoo.com", "icloud.com": "smtp.mail.me.com", "nauta.cu": "smtp.nauta.cu"}
 NIVELES = ("importante", "normal", "poco")
 NOMBRE_NIVEL = {"importante": "importante", "normal": "normal", "poco": "poco importante"}
 
@@ -347,19 +351,30 @@ class Correo:
                 f"SELECT * FROM correos WHERE uid IN ({','.join('?' * len(uids))})", list(uids))}
         return [filas[u] for u in uids if u in filas]
 
-    def buscar(self, texto, limite=10):
-        """En el servidor (todo tu buzón, no solo lo reciente): de quién o de qué."""
+    def buscar(self, texto, limite=10, de=None):
+        """En el servidor (todo tu buzón, no solo lo reciente): de quién o de qué. Con `de` («linkedin»), solo los
+        de ese remitente que dicen `texto` en cualquier parte. Si el remitente y el asunto no lo tienen, se busca
+        también en el texto del correo (las alertas de empleo nombran la empresa en el cuerpo)."""
         m = self._abrir()
+
+        def buscar_en(*criterios):
+            try:
+                typ, datos = m.uid("search", "CHARSET", "UTF-8", *[c.encode("utf-8") if i % 2 else c
+                                                                   for i, c in enumerate(criterios)])
+            except imaplib.IMAP4.error:
+                typ, datos = m.uid("search", None, *[c if i % 2 == 0 else f'"{c}"' for i, c in enumerate(criterios)])
+            return {int(x) for x in (datos[0] or b"").split()} if typ == "OK" else set()
         try:
-            q = texto.encode("utf-8")
             uids = set()
-            for campo in ("FROM", "SUBJECT"):
-                try:
-                    typ, datos = m.uid("search", "CHARSET", "UTF-8", campo, q)
-                except imaplib.IMAP4.error:
-                    typ, datos = m.uid("search", None, campo, f'"{texto}"')
-                if typ == "OK":
-                    uids |= {int(x) for x in (datos[0] or b"").split()}
+            if de and texto:
+                uids = buscar_en("FROM", de, "TEXT", texto)
+            elif de:
+                uids = buscar_en("FROM", de)
+            else:
+                for campo in ("FROM", "SUBJECT"):
+                    uids |= buscar_en(campo, texto)
+                if not uids:
+                    uids = buscar_en("TEXT", texto)
             uids = sorted(uids)[-limite:]
             filas = self._cabeceras(m, uids) if uids else []
         finally:
@@ -419,6 +434,57 @@ class Correo:
             if c.strip('"').lower() in self._PAPELERAS:
                 return c
         raise ErrorCorreo("No encuentro la papelera de tu correo, y no borro nada para siempre: lo dejo como está.")
+
+    def direcciones(self, quien):
+        """Direcciones de los correos que tengo guardados cuyo remitente se parece a `quien`: [(direccion, nombre, veces)]."""
+        k = f"%{plano(quien).lower().replace(' ', '%')}%"
+        with self._lock:
+            filas = self._db.execute(
+                "SELECT de, de_nombre, COUNT(*) n FROM correos WHERE lower(de) LIKE ? OR lower(de_nombre) LIKE ? "
+                "GROUP BY de ORDER BY n DESC LIMIT 5", (k, k)).fetchall()
+        return [(f["de"], f["de_nombre"], f["n"]) for f in filas if f["de"] and "@" in f["de"]]
+
+    def enviar(self, para, asunto, cuerpo, adjuntos=()):
+        """Manda un correo con tu cuenta (SMTP). Solo lo llama una orden roja: tú lo apruebas antes con «aprueba N».
+        Gmail guarda la copia en «Enviados» por su cuenta."""
+        import mimetypes
+        import smtplib
+        from email.message import EmailMessage
+        cfg = leer_secreto(self.ruta_cfg)
+        if not cfg or not cfg.get("usuario") or not cfg.get("clave"):
+            raise ErrorCorreo("Todavía no tengo tu correo configurado («./aris-consola correo»).")
+        msg = EmailMessage()
+        msg["From"] = email.utils.formataddr((cfg.get("nombre") or "", cfg["usuario"]))
+        msg["To"] = para
+        msg["Subject"] = asunto
+        msg["Date"] = email.utils.formatdate(localtime=True)
+        msg["Message-ID"] = email.utils.make_msgid()
+        msg.set_content(cuerpo)
+        for ruta in adjuntos:
+            tipo, _ = mimetypes.guess_type(ruta)
+            principal, _, secundario = (tipo or "application/octet-stream").partition("/")
+            with open(ruta, "rb") as f:
+                msg.add_attachment(f.read(), maintype=principal, subtype=secundario, filename=os.path.basename(ruta))
+        dominio = cfg["usuario"].rpartition("@")[2].lower()
+        servidor = cfg.get("smtp") or SMTP.get(dominio) or f"smtp.{dominio}"
+        try:
+            with smtplib.SMTP_SSL(servidor, int(cfg.get("puerto_smtp", 465)), timeout=30) as s:
+                s.login(cfg["usuario"], cfg["clave"])
+                s.send_message(msg)
+        except smtplib.SMTPAuthenticationError:
+            raise ErrorCorreo("Tu proveedor no aceptó la contraseña para enviar (en Gmail, la «contraseña de "
+                              "aplicación» sirve también para enviar).") from None
+        except (smtplib.SMTPException, OSError) as e:
+            raise ErrorCorreo(f"No pude enviar el correo: {e}") from None
+
+    def probar_envio(self):
+        """Solo inicia sesión en el servidor de salida (no manda nada): para saber si podré enviar."""
+        import smtplib
+        cfg = leer_secreto(self.ruta_cfg) or {}
+        dominio = cfg.get("usuario", "").rpartition("@")[2].lower()
+        with smtplib.SMTP_SSL(cfg.get("smtp") or SMTP.get(dominio) or f"smtp.{dominio}", 465, timeout=30) as s:
+            s.login(cfg["usuario"], cfg["clave"])
+        return True
 
     def a_papelera(self, correos):
         """Mueve a la papelera los correos [{uid, de, asunto}] que siguen siendo esos mismos. Devuelve los movidos."""

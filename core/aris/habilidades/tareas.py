@@ -2,6 +2,7 @@
 medias porque te pregunté un dato y no llegó. Las apunto en mi memoria (tabla `tareas`) para que decidas:
 «qué quedó pendiente», «retoma la tarea 2», «descarta la 1», «olvida todas las tareas»."""
 import os
+import re
 
 from ..correo import hace
 from ..intenciones import ORDINALES
@@ -22,7 +23,13 @@ def sin_terminar(ctx):
 def _linea(i, t):
     from ..nucleo import _PREGUNTAS
     como = _COMO.get(t["estado"], t["estado"]).format(pregunta=_PREGUNTAS.get(t["habilidad"], "un dato"))
-    detalle = f" — {t['detalle']}" if t.get("detalle") and t["estado"] == "fallida" else ""
+    # El detalle es un diagnóstico, no una orden: sin «órdenes citadas» (el filtro de sugerencias borraba la línea
+    # entera y salía «1.» vacío) y corto (los errores de la API traían párrafos y datos de la cuenta).
+    d = re.sub(r"\s*«[^»]*»", "", str(t.get("detalle") or "")).split("\n")[0].strip()
+    d = re.sub(r"[:,]?\s+(?:con|usa|di|prueba|dime)\s*([.]?)$", r"\1", d)     # «revísala con.» → «revísala.»
+    d = re.sub(r"\s*\((?:Request|Error|HTTP)[^)]*\)?.*$", "", d)
+    d = d if len(d) <= 110 else d[:109] + "…"
+    detalle = f" — {d}" if d and t["estado"] == "fallida" else ""
     return f"{i}. {t['descripcion']} ({hace(t['inicio'])}): {como}{detalle}"
 
 
@@ -59,10 +66,15 @@ def _elegir(ctx, n):
     if not ts:
         raise ErrorHabilidad("No tengo ninguna tarea sin terminar.")
     k = plano(n or "").lower().strip()
+    k = re.sub(r"^(?:(?:la|el|de la|numero|tarea|opcion)\s+)+", "", k).strip()     # «la 11», «la tarea número 3»
     if not k or k in ("esa", "eso", "la", "lo"):
         if len(ts) == 1:
             return ts[0]
-        raise ErrorHabilidad(f"Tengo {len(ts)} tareas sin terminar; dime el número (di «qué quedó pendiente» para verlas).")
+        # Te las enseño y me quedo esperando el número: «1» en tu siguiente frase es la respuesta (antes se perdía
+        # y acababa buscando «1» en los libros).
+        ctx.reintento = {"nombre": "tarea_retomar", "params": {}, "hueco": "n"}
+        raise ErrorHabilidad("Tengo estas tareas sin terminar:\n" + "\n".join(_linea(i, t) for i, t in enumerate(ts, 1))
+                             + "\n\n¿Cuál retomo? Dime el número (o «descarta todas las tareas» si ya no te sirven).")
     if k in ("ultima", "la ultima"):
         return ts[-1]
     try:
@@ -70,6 +82,7 @@ def _elegir(ctx, n):
     except ValueError:
         i = None
     if not i or not 1 <= i <= len(ts):
+        ctx.reintento = {"nombre": "tarea_retomar", "params": {}, "hueco": "n"}    # tu siguiente número es la respuesta
         raise ErrorHabilidad(f"Elige una tarea del 1 al {len(ts)}.")
     return ts[i - 1]
 
