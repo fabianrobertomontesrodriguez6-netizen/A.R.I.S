@@ -1,0 +1,20 @@
+# Prueba de memoria tras el arreglo (3 dic): datos dichos al principio, preguntados 3, 6 y 10 mensajes después
+mi color favorito es el azul
+vivo en Caracas
+me gusta el café
+recuerda que el router está en el salón
+qué hora es
+cuál es mi color favorito
+qué día es hoy
+qué es una variable en python
+dame un ejemplo
+dónde vivo
+qué me gusta
+cuéntame un chiste
+qué tiempo hace
+qué sabes del router
+qué te dije de mi color favorito
+de qué estábamos hablando
+qué te dije antes
+qué hablamos ayer
+qué sabes de mí

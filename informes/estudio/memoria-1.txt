@@ -1,0 +1,12 @@
+# Prueba de memoria (3 dic): ¿recuerda lo dicho 3, 5 y 8 mensajes después?
+mi color favorito es el azul
+recuerda que el router está en el salón
+qué es una lista en python
+dame un ejemplo
+qué hora es
+cuál es mi color favorito
+qué sabes del router
+de qué estábamos hablando
+qué te dije antes
+qué te dije de mi color favorito
+qué hablamos ayer

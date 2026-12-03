@@ -248,3 +248,46 @@ def cuando_legible(d, ahora=None):
     if dias == 1:
         return f"mañana a las {hora}"
     return f"el {d.day} de {MESES[d.month - 1]} a las {hora}"
+
+
+# --- de tu boca a la mía: lo que me dijiste, contado por mí ---------------------------------------
+# «mi perro se llama Toby» → «tu perro se llama Toby»; «hazlo con tu voz» → «hazlo con mi voz».
+# Se cambia todo a la vez (si no, «mi → tu» y luego «tu → mi» se desharían).
+_PERSONA = {
+    "mi": "tu", "mis": "tus", "me": "te", "yo": "tú", "conmigo": "contigo", "mio": "tuyo", "mia": "tuya",
+    "mios": "tuyos", "mias": "tuyas", "tu": "mi", "tus": "mis", "te": "me", "contigo": "conmigo", "tuyo": "mío",
+    "tuya": "mía", "ti": "mí",
+    "soy": "eres", "estoy": "estás", "tengo": "tienes", "vivo": "vives", "trabajo": "trabajas", "estudio": "estudias",
+    "quiero": "quieres", "puedo": "puedes", "se": "sé", "llamo": "llamas", "voy": "vas", "hago": "haces",
+    "dije": "dijiste", "pregunte": "preguntaste", "pedi": "pediste", "hice": "hiciste", "conte": "contaste",
+    "necesito": "necesitas", "prefiero": "prefieres", "gusto": "gustas", "eres": "soy", "estas": "estoy",
+    "tienes": "tengo", "dijiste": "dije", "sabes": "sé", "puedes": "puedo", "quieres": "quiero", "haces": "hago", "he": "has", "has": "he", "estaba": "estabas",
+}
+# Palabras que solo se cambian si no hay acento que las distinga de otra («tú» pronombre / «tu» posesivo, «sé»).
+_NO_TOCAR_SI_ACENTO = {"se"}
+
+
+# Tras «mi» sin acento: si no sigue un nombre («de mi», «de mi, y…», «para mi que…»), era el pronombre «mí».
+_ES_PRONOMBRE = re.compile(r"^\s*(?:$|[,.;:?!)»]|(?:y|o|pero|que|porque|tambien|también|mismo|misma)\b)", re.I)
+
+
+def a_tu(texto):
+    """Pasa a segunda persona lo que dijiste en primera (y al revés lo que dijiste de mí)."""
+    if not texto:
+        return texto
+
+    def cambiar(m):
+        w = m.group(0)
+        base = plano(w).lower()
+        if base in _NO_TOCAR_SI_ACENTO and w.lower() != base:
+            return w
+        if w.lower() == "tú":                      # «tú» (sujeto) → «yo»
+            nuevo = "yo"
+        elif w.lower() == "mí" or (base == "mi" and _ES_PRONOMBRE.match(m.string[m.end():])):
+            nuevo = "ti"                           # «de mí», «sabes de mi?» → «de ti» (no «de tu»)
+        else:
+            nuevo = _PERSONA.get(base)
+        if nuevo is None or base == "se":          # «se» casi siempre es el pronombre: «se llama»
+            return w
+        return nuevo[:1].upper() + nuevo[1:] if w[:1].isupper() else nuevo
+    return re.sub(r"\w+", cambiar, texto)

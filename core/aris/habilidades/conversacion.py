@@ -54,6 +54,8 @@ def seguimiento(ctx, x, modo):
 def ejemplo(ctx, tema=None, tema2=None):
     from .libros import _leer_fragmento, bib
     explicito = tema or tema2
+    if explicito and explicito.strip().lower() in ("eso", "esto", "lo mismo", "eso mismo", "lo anterior", "ello"):
+        explicito = None                    # «dame un ejemplo de eso»: de lo que hablábamos
     tema = explicito or getattr(ctx, "tema_actual", None)
     if not tema:
         raise ErrorHabilidad("¿Ejemplo de qué? Dime, por ejemplo, «dame un ejemplo de listas en python».")

@@ -5,7 +5,7 @@ import sqlite3
 import threading
 import time
 
-from .texto import clave, plano
+from .texto import clave
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS episodios(
@@ -35,10 +35,29 @@ CREATE TABLE IF NOT EXISTS tareas(
 CREATE TABLE IF NOT EXISTS recordatorios(
     id INTEGER PRIMARY KEY, cuando REAL NOT NULL, texto TEXT NOT NULL,
     hecho INTEGER NOT NULL DEFAULT 0);
+-- Lo que me cuentas de ti sin decir «recuerda»: «mi color favorito es el azul», «vivo en Madrid».
+-- Una fila por sujeto (lo nuevo sustituye a lo viejo: si cambias de color favorito, me quedo con el último).
+CREATE TABLE IF NOT EXISTS perfil(
+    sujeto TEXT PRIMARY KEY, dicho TEXT NOT NULL, frase TEXT NOT NULL, ts REAL NOT NULL);
+-- Índice de texto de la conversación, para recordar lo que hablamos aunque haya pasado mucho.
+CREATE VIRTUAL TABLE IF NOT EXISTS episodios_fts USING fts5(
+    texto, content='episodios', content_rowid='id', tokenize = "unicode61 remove_diacritics 2");
+CREATE TRIGGER IF NOT EXISTS episodios_ai AFTER INSERT ON episodios BEGIN
+    INSERT INTO episodios_fts(rowid, texto) VALUES (new.id, new.texto);
+END;
+CREATE TRIGGER IF NOT EXISTS episodios_ad AFTER DELETE ON episodios BEGIN
+    INSERT INTO episodios_fts(episodios_fts, rowid, texto) VALUES ('delete', old.id, old.texto);
+END;
 """
 
 _VACIAS = {"que", "del", "las", "los", "una", "uno", "por", "para", "con", "mis", "sus",
            "the", "como", "cual", "esta", "este", "eso", "esa", "son", "hay"}
+
+
+# Palabras de pregunta que no dicen de qué hablas («cómo se llamaba mi perro» → perro).
+_PREGUNTONAS = {"como", "cual", "cuales", "donde", "quien", "quienes", "cuando", "llama", "llamaba", "llaman", "era",
+                "eran", "sabes", "dime", "dije", "dijiste", "acuerdas", "recuerdas", "tengo", "tenia", "favorito",
+                "favorita", "mio", "mia", "tus", "esta", "estaba", "verdad"}
 
 
 def consulta_fts(texto):
@@ -64,6 +83,11 @@ class Memoria:
             self._db.execute("PRAGMA journal_mode=WAL")
             self._db.execute("PRAGMA synchronous=NORMAL")    # en el disco USB, cada fsync cuesta ~0,1 s
             self._db.executescript(ESQUEMA)
+            # La conversación de antes de existir el índice (o si se desincronizó): se indexa una vez.
+            n_ep = self._db.execute("SELECT count(*) FROM episodios").fetchone()[0]
+            n_fts = self._db.execute("SELECT count(*) FROM episodios_fts_docsize").fetchone()[0]
+            if n_ep != n_fts:
+                self._db.execute("INSERT INTO episodios_fts(episodios_fts) VALUES('rebuild')")
             self._db.commit()
 
     def _x(self, sql, args=()):
@@ -82,11 +106,76 @@ class Memoria:
 
     # --- episodios -------------------------------------------------------
     def episodio(self, rol, texto):
-        self._x("INSERT INTO episodios(ts, rol, texto) VALUES(?,?,?)", (time.time(), rol, texto))
+        return self._x("INSERT INTO episodios(ts, rol, texto) VALUES(?,?,?)", (time.time(), rol, texto)).lastrowid
+
+    def episodios_recientes(self, n=10, rol=None, antes_de=None):
+        """Los últimos `n` turnos (del más antiguo al más nuevo). antes_de: id de episodio (excluido)."""
+        sql, args = "SELECT id, ts, rol, texto FROM episodios WHERE 1=1", []
+        if rol:
+            sql, args = sql + " AND rol = ?", args + [rol]
+        if antes_de:
+            sql, args = sql + " AND id < ?", args + [antes_de]
+        filas = self._q(sql + " ORDER BY id DESC LIMIT ?", tuple(args + [n]))
+        return [dict(f) for f in reversed(filas)]
+
+    def episodios_entre(self, desde, hasta, rol=None, limite=200):
+        sql, args = "SELECT id, ts, rol, texto FROM episodios WHERE ts >= ? AND ts < ?", [desde, hasta]
+        if rol:
+            sql, args = sql + " AND rol = ?", args + [rol]
+        return [dict(f) for f in self._q(sql + " ORDER BY id LIMIT ?", tuple(args + [limite]))]
+
+    def buscar_episodios(self, consulta, rol="usuario", limite=5, antes_de=None):
+        """Lo que dijimos sobre algo, aunque fuera hace semanas (FTS5, lo más parecido primero)."""
+        q = consulta_fts(consulta)
+        if not q:
+            return []
+        sql = ("SELECT e.id, e.ts, e.rol, e.texto FROM episodios_fts f JOIN episodios e ON e.id = f.rowid "
+               "WHERE episodios_fts MATCH ?")
+        args = [q]
+        if rol:
+            sql, args = sql + " AND e.rol = ?", args + [rol]
+        if antes_de:
+            sql, args = sql + " AND e.id < ?", args + [antes_de]
+        return [dict(f) for f in self._q(sql + " ORDER BY bm25(episodios_fts) LIMIT ?", tuple(args + [limite]))]
+
+    # --- perfil: lo que me cuentas de ti ----------------------------------
+    def perfil_guardar(self, sujeto, dicho, frase):
+        self._x("INSERT OR REPLACE INTO perfil(sujeto, dicho, frase, ts) VALUES(?,?,?,?)",
+                (clave(sujeto), dicho, frase, time.time()))
+
+    def perfil(self, sujeto=None):
+        if sujeto is None:
+            return [dict(f) for f in self._q("SELECT * FROM perfil ORDER BY ts")]
+        f = self._q("SELECT * FROM perfil WHERE sujeto = ?", (clave(sujeto),))
+        return dict(f[0]) if f else None
+
+    def perfil_buscar(self, texto):
+        """El dato del perfil cuyo sujeto más se parece a `texto` («mi color favorito» ↔ «color favorito»)."""
+        palabras = {w for w in clave(texto).split() if len(w) > 2 and w not in _VACIAS | _PREGUNTONAS}
+        mejor, puntos = None, 0
+        for f in self.perfil():
+            comunes = len(palabras & set(f["sujeto"].split()))
+            if comunes > puntos:
+                mejor, puntos = f, comunes
+        return mejor
+
+    # --- contexto de la conversación (sobrevive a reinicios y a la carga en caliente) ---------
+    def contexto_guardar(self, datos):
+        self.ajustar("contexto", json.dumps(dict(datos, ts=time.time()), ensure_ascii=False, default=str))
+
+    def contexto_cargar(self, max_edad=3 * 3600):
+        try:
+            d = json.loads(self.ajuste("contexto") or "{}")
+        except ValueError:
+            return {}
+        return d if d and time.time() - d.get("ts", 0) <= max_edad else {}
 
     # --- hechos ----------------------------------------------------------
     def guardar_hecho(self, texto):
         with self._lock:
+            igual = self._q("SELECT id FROM hechos WHERE lower(texto) = lower(?)", (texto,))
+            if igual:                                   # ya lo sabía: no lo apunto dos veces
+                return igual[0]["id"]
             cur = self._x("INSERT INTO hechos(ts, texto) VALUES(?,?)", (time.time(), texto))
             self._x("INSERT INTO hechos_fts(rowid, texto) VALUES(?,?)", (cur.lastrowid, texto))
             return cur.lastrowid

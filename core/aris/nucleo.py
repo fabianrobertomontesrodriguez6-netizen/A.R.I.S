@@ -41,7 +41,8 @@ _RESPUESTA_LIBRE = {"definir", "libros_buscar", "seguimiento", "charla", "confir
 _SIN_MEMORIA = {"como_pedir", "repetir", "rehacer", "callar", "confirmar", "negar", "mas", "leer", "seguir_leyendo",
                 "charla", "saludo", "aprobar", "rechazar", "examen_rendirse", "corregir", "ensenar",
                 "nombre", "trato", "quien_soy", "hora_formato", "modo_avion", "correo_leer", "correo_configurar",
-                "correo_borrar", "correo_regla", "tarea_retomar", "tarea_descartar", "documentarse", "traducir"}
+                "correo_borrar", "correo_regla", "tarea_retomar", "tarea_descartar", "documentarse", "traducir",
+                "conversacion", "perfil_preguntar", "perfil_decir"}
 _NO_PROPONER = {"como_pedir", "confirmar", "negar", "corregir", "ensenar", "callar", "charla", "saludo", "mas",
                 "aprobar", "rechazar", "examen_rendirse", "olvidar", "nombre", "trato"}
 # Datos cortos (un nombre, un programa, un libro): una frase larga no es la respuesta a «¿cómo se llama?».
@@ -133,6 +134,8 @@ class Nucleo:
         self.ultima_respuesta = None    # para «repite»
         self.tema_actual = None     # de qué hablamos: «¿y en PHP?», «dame un ejemplo»
         self.ultima_intencion = None
+        self.turno_actual = None    # id en la memoria de lo que acabas de decir (para no contármelo a mí misma)
+        self._recuperar_contexto()
         # Estado de la conversación con los libros.
         self.modo = None            # "libros" | "examen"
         self.lectura = None         # {"resultados", "i"}
@@ -186,13 +189,62 @@ class Nucleo:
             return ""
         self.ultimo_uso = time.monotonic()
         with self._lock:
-            self.memoria.episodio("usuario", t)
+            self.turno_actual = self.memoria.episodio("usuario", t)
             self._revisar_lo_anterior(t)
             respuesta = self.resolver(t, 0)
-            self.memoria.episodio("aris", respuesta)
+            self.memoria.episodio("aris", str(respuesta))
             if respuesta:
                 self.ultima_respuesta = respuesta
+            self._guardar_contexto()
             return respuesta
+
+    # El hilo de la conversación vivía solo en la RAM: cada reinicio (la carga en caliente, un corte, cerrar la
+    # ventana) lo borraba y ARIS olvidaba de qué hablábamos. Ahora se guarda en la base de datos tras cada turno.
+    _CONTEXTO = ("tema_actual", "ultima_intencion", "ultima_orden")
+
+    def _guardar_contexto(self):
+        if self.memoria.ruta == ":memory:":
+            return
+        try:
+            datos = {k: getattr(self, k, None) for k in self._CONTEXTO}
+            datos["ultima_respuesta"] = str(self.ultima_respuesta)[:2000] if self.ultima_respuesta else None
+            self.memoria.contexto_guardar(datos)
+        except Exception:
+            log.exception("no pude guardar el contexto")
+
+    def _recuperar_contexto(self):
+        if self.memoria.ruta == ":memory:":
+            return
+        d = self.memoria.contexto_cargar()
+        for k in self._CONTEXTO + ("ultima_respuesta",):
+            v = d.get(k)
+            if v is not None:
+                setattr(self, k, tuple(v) if k == "ultima_orden" and isinstance(v, list) else v)
+        if d:
+            log.info("contexto recuperado: tema=%s, última orden=%s", d.get("tema_actual"),
+                     (d.get("ultima_orden") or [None])[0])
+
+    _DE_TI = re.compile(r"\b(?:mi|mis|yo)\b", re.I)
+    _GENERICAS = (None, "seguimiento", "definir", "libros_buscar", "consultar", "charla")
+
+    def _sobre_ti(self, t, interpretado):
+        """Una pregunta sobre algo tuyo que ya me contaste, dicha de una forma que la gramática no conoce
+        («y cómo se llamaba mi perro»): si una palabra coincide con un dato de tu perfil, respondo con él
+        en vez de buscar en los libros. Lo deciden tus datos, no una regla por cada forma de preguntar."""
+        if (interpretado or (None,))[0] not in self._GENERICAS or not self._DE_TI.search(t):
+            return interpretado
+        if not (_PREGUNTA.match(t) or t.rstrip().endswith("?") or re.match(r"(?i)^(?:y|oye|pues|sabes|te acuerdas)\b", t)):
+            return interpretado
+        f = self.memoria.perfil_buscar(t)
+        if f:
+            return "perfil_preguntar", {"sujeto": f["sujeto"]}
+        # No está en el perfil: ¿me lo contaste alguna vez? (la conversación entera está guardada)
+        palabras = {w for w in clave(t).split() if len(w) > 3}
+        for d in self.memoria.buscar_episodios(t, limite=40, antes_de=self.turno_actual):
+            i = interpretar(limpiar(d["texto"]))
+            if i and i[0] == "perfil_decir" and palabras & set(clave(i[1].get("sujeto", "")).split()):
+                return "perfil_preguntar", {"sujeto": i[1]["sujeto"]}
+        return interpretado
 
     def _revisar_lo_anterior(self, t):
         """Si la orden anterior la entendí por parecido, lo que dices ahora dice si acerté: «no, eso no»
@@ -217,6 +269,8 @@ class Nucleo:
         if macro:
             return self._macro(macro, profundidad)
         interpretado = interpretar(t)
+        if profundidad == 0:
+            interpretado = self._sobre_ti(t, interpretado)
         if profundidad == 0 and self.esperando:
             esp, self.esperando = self.esperando, None
             if interpretado and interpretado[0] == "negar":

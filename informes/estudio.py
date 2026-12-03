@@ -2,7 +2,7 @@
 
 Uso:  ~/.local/share/aris/venv/bin/python estudio.py [--sin-examen]
 Habla con la ARIS que esté abierta (por su socket, como la ventana) y mide sus procesos. Guarda una línea
-en estudio/historial.jsonl para ver la evolución hora a hora, e imprime el resultado en JSON.
+en «Informes ARIS/estudio/historial.jsonl» (fuera de ARIS) para ver la evolución hora a hora, e imprime el resultado en JSON.
 """
 import glob
 import json
@@ -16,7 +16,9 @@ ARIS = os.path.dirname(AQUI)
 sys.path.insert(0, os.path.join(ARIS, "core"))
 from aris import config  # noqa: E402
 
-HISTORIAL = os.path.join(AQUI, "estudio", "historial.jsonl")
+# Los informes y su historial viven fuera de ARIS, en la misma unidad: «<unidad>/Informes ARIS».
+INFORMES = os.environ.get("ARIS_INFORMES") or os.path.join(os.path.dirname(ARIS), "Informes ARIS")
+HISTORIAL = os.path.join(INFORMES, "estudio", "historial.jsonl")
 # Frases de uso real para medir la rapidez (no cambian entre horas, para poder comparar).
 FRASES = ["hola", "qué hora es", "cómo está el sistema", "qué es una tupla", "cómo creo una rama en git",
           "hazme un hola mundo en python", "qué tengo hoy", "qué libros tienes", "qué recordatorios tengo",

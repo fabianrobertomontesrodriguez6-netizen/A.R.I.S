@@ -1,6 +1,6 @@
 """Convierte un informe en Markdown a PDF con Chromium (sin internet ni librerías extra).
 
-Uso:  python3 a_pdf.py informe.md "/home/rocko/Desktop/Informes ARIS/informe.pdf"
+Uso:  python3 a_pdf.py "/media/rocko/ARIS/Informes ARIS/AAAA-MM-DD/fuentes/informe.md" "/media/rocko/ARIS/Informes ARIS/AAAA-MM-DD/informe.pdf"
 Entiende lo que usan los informes: títulos, párrafos, listas, tablas, **negrita**, `código`, separadores.
 """
 import html

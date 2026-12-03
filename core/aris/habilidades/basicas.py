@@ -1,7 +1,6 @@
 """Conversación mínima, tiempo, memoria, pendientes y habilidades enseñadas."""
 import json
 import re
-import time
 from datetime import datetime, timedelta
 
 from ..intenciones import interpretar
@@ -244,18 +243,171 @@ def recordar(ctx, hecho):
     return variar(ctx, ["Anotado.", "Apuntado.", "Guardado en mi memoria.", "Hecho, lo recordaré."])
 
 
+def _minuscula(t):
+    return t[:1].lower() + t[1:] if t[:2] != t[:2].upper() else t
+
+
+def _tu(texto):
+    """De tu boca a la mía: «mi perro» → «tu perro», «me gusta» → «te gusta»."""
+    from ..texto import a_tu
+    return a_tu(texto)
+
+
+_VERBO_PERFIL = {"vivo": "vives", "trabajo": "trabajas", "estudio": "estudias"}
+
+
+_COLETILLA = re.compile(r"(?i),? *(?:(?:y )?no se te olvide|no lo olvides|no te olvides|recuerdalo|recuérdalo|apuntalo"
+                       r"|apúntalo|acuerdate|acuérdate|porfa|por favor|vale|ok)\b.*$"
+                       r"|,? +(?:llevo|desde hace|hace ya|ya hace|desde que|pero|aunque|asi que|así que) .*$")
+
+
+@habilidad("perfil_decir", "recordar algo que me cuentas de ti", "mi color favorito es el azul")
+def perfil_decir(ctx, sujeto, valor, verbo="", pos="mi"):
+    valor = _COLETILLA.sub("", valor).strip(" .,")
+    frase = f"{sujeto} {verbo} {valor}".replace("  ", " ").strip()
+    s = plano(sujeto).lower()
+    if s in _VERBO_PERFIL:                                  # «vivo en Madrid»
+        dicho = f"{_VERBO_PERFIL[s]} {verbo} {_tu(valor)}"
+    elif s.startswith(("me ", "no me ", "odio")):           # «me gusta el café»
+        dicho = f"{_tu(sujeto)} {_tu(valor)}"
+        sujeto = f"{sujeto} {valor}"                        # cada gusto es un dato distinto
+    else:                                                   # «mi perro se llama Toby»
+        dicho = f"{'tus' if plano(pos).lower() == 'mis' else 'tu'} {sujeto} {verbo} {_tu(valor)}"
+    antes = ctx.memoria.perfil(sujeto)
+    ctx.memoria.perfil_guardar(sujeto, dicho, frase)
+    if antes and antes["dicho"] != dicho:
+        return f"Lo cambio: antes me dijiste que {antes['dicho']}; ahora, que {dicho}."
+    return variar(ctx, ["Anotado: {d}.", "Me lo apunto: {d}.", "Entendido, {d}. Lo recordaré."], d=dicho)
+
+
+@habilidad("perfil_preguntar", "decirte lo que me contaste de ti", "cuál es mi color favorito")
+def perfil_preguntar(ctx, sujeto=""):
+    s = plano(sujeto or "").lower().strip()
+    if not s:                                               # «qué sabes de mí»
+        datos = ctx.memoria.perfil()
+        nombre = ctx.memoria.ajuste("usuario_nombre")
+        lineas = ([f"te llamas {nombre}"] if nombre else []) + [d["dicho"] for d in datos] + \
+            [_tu(h) for h in ctx.memoria.todos_los_hechos()[-5:] if "nombre" not in plano(h).lower()]
+        if not lineas:
+            return "Aún no me has contado nada de ti. Dime, por ejemplo, «mi color favorito es el azul»."
+        return "Esto es lo que sé de ti:\n" + "\n".join(f"- {x[:1].upper() + x[1:]}." for x in lineas)
+    if s in ("me gusta", "me gustan", "me encanta", "me encantan", "no me gusta", "no me gustan", "odio"):
+        neg = s.startswith(("no", "odio"))
+        gustos = [d["dicho"] for d in ctx.memoria.perfil()
+                  if d["sujeto"].startswith(("no me", "odio")) == neg and d["sujeto"].startswith(("me", "no me", "odio"))]
+        if gustos:
+            return "Me dijiste que " + ", que ".join(gustos) + "."
+        return "No me has dicho qué " + ("no te gusta." if neg else "te gusta.")
+    if s == "vivo":                                         # la ciudad es la del tiempo («vivo en La Habana»)
+        ciudad = ctx.memoria.ajuste("ciudad")
+        if ciudad:
+            lugar = json.loads(ciudad)
+            return f"Me dijiste que vives en {lugar['nombre']}" + (f" ({lugar['pais']})." if lugar.get("pais") else ".")
+        return "No me has dicho dónde vives. Dímelo así: «vivo en La Habana» (también lo uso para el tiempo)."
+    if s in ("trabajo", "estudio", "me dedico"):
+        f = ctx.memoria.perfil({"me dedico": "trabajo"}.get(s, s))
+    else:
+        f = ctx.memoria.perfil(sujeto) or ctx.memoria.perfil_buscar(sujeto)
+    if f:
+        cuando = datetime.fromtimestamp(f["ts"])
+        hace = "hoy" if cuando.date() == datetime.now().date() else f"el {cuando:%d/%m}"
+        return f"Me dijiste {hace} que {f["dicho"]}."
+    hechos = ctx.memoria.buscar_hechos(sujeto)
+    if hechos:
+        return f"Me dijiste que {_minuscula(_tu(hechos[0]))}."
+    # No está apuntado: lo busco en toda la conversación guardada (las preguntas parecidas se saltan; si me lo
+    # contaste, lo vuelvo a apuntar para la próxima vez).
+    dichos = ctx.memoria.buscar_episodios(f"mi {sujeto}", limite=40, antes_de=getattr(ctx, "turno_actual", None))
+    for d in sorted(dichos, key=lambda d: -d["id"]):                # lo más reciente manda
+        i = interpretar(limpiar(d["texto"]))
+        if i and i[0] == "perfil_decir" and plano(i[1].get("sujeto", "")).lower() in (s, plano(sujeto).lower()):
+            perfil_decir(ctx, **i[1])
+            f = ctx.memoria.perfil(i[1]["sujeto"])
+            if f:
+                return f"Me dijiste el {datetime.fromtimestamp(d['ts']):%d/%m a las %H:%M} que {f['dicho']}."
+    dichos = [d for d in dichos if interpretar(limpiar(d["texto"])) is None]
+    if dichos:
+        d = dichos[0]
+        return (f"No lo tengo apuntado como dato, pero el {datetime.fromtimestamp(d['ts']):%d/%m a las %H:%M} "
+                f"me dijiste: «{d['texto']}».")
+    if s in ("trabajo", "estudio", "me dedico"):
+        return f"No me lo has dicho. Cuéntamelo («{'trabajo' if s != 'estudio' else 'estudio'} en…») y lo recordaré."
+    return f"No me lo has dicho. Cuéntamelo («mi {sujeto} es…») y lo recordaré."
+
+
+def contar_turno(texto):
+    """Lo que me dijiste, contado por mí con sentido. Si entendí la frase, la cuento con mis palabras
+    («me preguntaste por tu perro», «me pediste decirte la hora»); si no, la cito tal cual, entre comillas:
+    cambiar pronombres a ciegas da frases sin sentido («sé en qué trabajas tú»)."""
+    linea = texto.splitlines()[0].strip()
+    i = interpretar(limpiar(linea))
+    if i:
+        nombre, params = i
+        if nombre == "perfil_preguntar":
+            sujeto = plano(params.get("sujeto") or "").lower()
+            que = {"": "lo que sé de ti", "vivo": "dónde vives", "trabajo": "en qué trabajas", "me dedico": "a qué te dedicas",
+                   "estudio": "qué estudias", "me gusta": "qué te gusta", "me gustan": "qué te gusta",
+                   "me encanta": "qué te encanta", "me encantan": "qué te encanta"}.get(sujeto)
+            return f"me preguntaste {que}" if que else f"me preguntaste por tu {params.get('sujeto')}"
+        if nombre == "perfil_decir":
+            return "me contaste algo de ti"
+        h = REGISTRO.get(nombre)
+        if h and nombre not in ("charla", "seguimiento", "confirmar", "negar", "mas"):
+            return f"me pediste «{h.descripcion}»"
+    corta = linea[:120] + ("…" if len(linea) > 120 else "")
+    return f"me dijiste «{corta}»"
+
+
+def _resumen_turnos(turnos):
+    return "\n".join(f"- {datetime.fromtimestamp(t['ts']):%H:%M} {contar_turno(t['texto'])}" for t in turnos)
+
+
+@habilidad("conversacion", "recordar de qué hablamos", "de qué estábamos hablando")
+def conversacion(ctx, cuando=None):
+    actual = getattr(ctx, "turno_actual", None)
+    if cuando:
+        desde, hasta, dicho = rango_de(cuando)
+        turnos = ctx.memoria.episodios_entre(desde.timestamp(), hasta.timestamp(), rol="usuario", limite=500)
+        turnos = [t for t in turnos if t["id"] != actual]
+        if not turnos:
+            return f"{dicho[:1].upper() + dicho[1:]} no hablamos."
+        muestra = turnos[-15:]
+        texto = (f"{dicho[:1].upper() + dicho[1:]} hablamos {len(turnos)} veces"
+                 + (f"; las últimas {len(muestra)}" if len(turnos) > len(muestra) else "") + ":\n")
+        return Respuesta(texto + "\n".join(f"- {datetime.fromtimestamp(t['ts']):%H:%M} {contar_turno(t['texto'])}"
+                                           for t in muestra),
+                         voz=f"{dicho[:1].upper() + dicho[1:]} hablamos {len(turnos)} veces. Te lo dejo en pantalla.")
+    turnos = ctx.memoria.episodios_recientes(12, rol="usuario", antes_de=actual)
+    turnos = [t for t in turnos if not (interpretar(t["texto"]) and interpretar(t["texto"])[0] == "conversacion")]
+    if not turnos:
+        return "Aún no hemos hablado de nada."
+    tema = getattr(ctx, "tema_actual", None)
+    cabeza = f"Hablábamos de {tema}. " if tema and not re.search(r"(?i)\b(?:mi|mis|me|yo|tu|tus|te)\b", tema) else ""
+    voz = cabeza + f"Lo último: {contar_turno(turnos[-1]['texto'])}."
+    return Respuesta(cabeza + "Lo último que hablamos:\n" + _resumen_turnos(turnos[-6:]), voz=voz)
+
+
 @habilidad("consultar", "buscar en lo que me has contado", "qué sabes sobre el router",
            requiere=True)
 def consultar(ctx, tema):
     hechos = ctx.memoria.buscar_hechos(tema)
     if not hechos:
+        f = ctx.memoria.perfil_buscar(tema)
+        if f:
+            return f"Me dijiste que {f['dicho']}."
+        dichos = [d for d in ctx.memoria.buscar_episodios(tema, limite=5, antes_de=getattr(ctx, "turno_actual", None))
+                  if not (interpretar(d["texto"]) and interpretar(d["texto"])[0] in ("consultar", "conversacion",
+                                                                                     "perfil_preguntar"))]
+        if dichos:
+            return "No lo tengo apuntado como dato, pero hablamos de eso:\n" + "\n".join(
+                f"- {datetime.fromtimestamp(d['ts']):%d/%m %H:%M} {contar_turno(d['texto'])}" for d in dichos[:3])
         if ctx.biblioteca and ctx.biblioteca.libros():
             from .libros import definir
             return definir(ctx, tema)
         return f"No tengo nada anotado sobre {tema}."
     if len(hechos) == 1:
-        return f"Me dijiste que {hechos[0]}."
-    return "Esto es lo que tengo:\n" + "\n".join(f"- {h}" for h in hechos)
+        return f"Me dijiste que {_minuscula(_tu(hechos[0]))}."
+    return "Esto es lo que tengo:\n" + "\n".join(f"- {_tu(h)}" for h in hechos)
 
 
 _DIAS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]

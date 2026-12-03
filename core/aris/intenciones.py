@@ -88,6 +88,30 @@ _PATRONES = [
                r" (?P<trato>.+?))?(?:,? (?:recuerdalo|apuntalo|no lo olvides|acuerdate|porfa|por favor))?", {}),
     ("trato", r"(?:llamame|tratame(?: de| como)?|puedes llamarme|me puedes llamar|quiero que me (?:llames|digas)"
               r"|prefiero que me (?:llames|digas)|dirigete a mi como|a partir de ahora (?:llamame|dime)) (?P<trato>.+)", {}),
+    # --- memoria de la conversación: lo que hablamos y lo que me cuentas de ti ---
+    ("conversacion", rf"(?:(?:oye|pues|y|bueno|por cierto|aris|a ver|dime|eh|mira|fijate|sabes),? )*(?:que fue lo que (?:hablamos|te dije|te pregunte)|(?:de )?(?:que|sobre que) (?:estabamos hablando|estamos hablando|hablabamos|hablamos|"
+                     rf"te (?:dije|pregunte|pedi|conte)|te estaba (?:hablando|diciendo|contando|preguntando)|me (?:dijiste|contestaste|respondiste))|que te (?:acabo de|he) "
+                     rf"(?:decir|preguntar|pedir)|(?:te )?acuerdas de (?:lo que|que) (?:te )?(?:dije|hablamos|pregunte)"
+                     rf"|recuerdas (?:lo que|de que) (?:te dije|hablamos|te pregunte)|(?:dime |cuentame )?(?:lo|todo lo) "
+                     rf"que (?:hablamos|te dije|te pregunte))(?: (?:antes|hace un (?:momento|rato)|ahora|al principio))?"
+                     rf"(?: (?P<cuando>{CUANDO}))?(?: (?:en|por) la (?:manana|tarde|noche))?(?: yo)?", {}),
+    ("perfil_preguntar", r"(?:(?:oye|pues|y|bueno|por cierto|aris|a ver|dime|eh|mira|fijate|sabes),? )*(?:cual|cuales|como|que|quien|quienes|donde) (?:es|son|se llama|se llaman|era|eran) "
+                         r"(?:mi|mis) (?P<sujeto>(?!proxim|siguiente|agenda|reunion|cita|evento|correo|recordatorio|proyecto|carpeta|libro|tarea|nota|ip\b|bateria|disco|ram|memoria ram|nivel|nota del examen).+)(?:,? (?:yo|te lo dije|te lo he dicho|te lo conte|verdad|no|lo sabes|sabes|recuerdas|te acuerdas|porfa|por favor))*", {}),     # «dónde está mi documento» sigue siendo buscar
+    ("perfil_preguntar", r"(?:(?:oye|pues|y|bueno|por cierto|aris|a ver|dime|eh|mira|fijate|sabes),? )*(?:te acuerdas(?: de)?|recuerdas|sabes|que te (?:dije|habia dicho|he dicho|conte) (?:de|sobre)|que sabes de|que recuerdas de) "
+                         r"(?:cual (?:es|era) |como se llama(?:ba)? |donde esta(?:ba)? |quien es |quien era )?(?:mi|mis) (?P<sujeto>.+)(?:,? (?:yo|te lo dije|te lo he dicho|te lo conte|verdad|no|lo sabes|sabes|recuerdas|te acuerdas|porfa|por favor))*", {}),
+    ("perfil_preguntar", r"(?:(?:oye|pues|y|bueno|por cierto|aris|a ver|dime|eh|mira|fijate|sabes),? )*(?:(?:que te (?:dije|habia dicho|he dicho|conte) (?:de )?)?(?:donde|en que ciudad|en que pais|en que sitio)) (?P<sujeto>vivo|trabajo|estudio)(?:,? (?:yo|te lo dije|te lo he dicho|te lo conte|verdad|no|lo sabes|sabes|recuerdas|te acuerdas|porfa|por favor))*", {}),
+    ("perfil_preguntar", r"(?:(?:oye|pues|y|bueno|por cierto|aris|a ver|dime|eh|mira|fijate|sabes),? )*(?:en que|de que|a que) (?P<sujeto>trabajo|me dedico)(?:,? (?:yo|te lo dije|te lo he dicho|te lo conte|verdad|no|lo sabes|sabes|recuerdas|te acuerdas|porfa|por favor))*", {}),
+    ("perfil_preguntar", r"(?:(?:oye|pues|y|bueno|por cierto|aris|a ver|dime|eh|mira|fijate|sabes),? )*(?:que|cuales|sabes que|que cosas) (?P<sujeto>me gusta|me gustan|me encanta|me encantan"
+                         r"|no me gusta|no me gustan|odio)(?:,? (?:yo|te lo dije|te lo he dicho|te lo conte|verdad|no|lo sabes|sabes|recuerdas|te acuerdas|porfa|por favor))*", {}),
+    ("perfil_preguntar", r"(?:(?:oye|pues|y|bueno|a ver|dime|eh),? )*(?:que (?:cosas )?sabes de mi|que (?:cosas )?sabes sobre mi|que recuerdas de mi|que te he contado de mi|que te (?:he|habia) (?:dicho|contado) (?:de|sobre) mi"
+                         r"|que sabes de mi vida)(?P<sujeto>)(?:,? (?:yo|te lo dije|te lo he dicho|te lo conte|verdad|no|lo sabes|sabes|recuerdas|te acuerdas|porfa|por favor))*", {}),
+    ("perfil_decir", r"(?:(?:oye|pues|y|bueno|por cierto|aris|a ver|dime|eh|mira|fijate|sabes),? )*(?:(?:sabes que|te cuento que|te digo que),? )?(?P<pos>mi|mis) (?P<sujeto>(?!nombre\b|ciudad\b|proyectos?\b|carpetas?\b|libros?\b|correos?\b|documentos?\b|archivos?\b|videos?\b|fotos?\b|musica\b|descargas\b|codigo\b)[\w ]{2,40}?) "
+                     r"(?P<verbo>es|son|se llama|se llaman|esta en|estan en|vive en|viven en|cumple|cumplen)"
+                     r" (?P<valor>.+)", {}),
+    ("perfil_decir", r"(?:(?:oye|pues|y|bueno|por cierto|aris|a ver|dime|eh|mira|fijate|sabes),? )*(?:(?:sabes que|te cuento que|te digo que),? )?(?:yo )?(?P<sujeto>trabajo|estudio) "
+                     r"(?P<verbo>en|como|de) (?P<valor>(?![/~]|la carpeta|esta carpeta|el proyecto|este proyecto|el repo).+)", {}),
+    ("perfil_decir", r"(?:(?:oye|pues|y|bueno|por cierto|aris|a ver|dime|eh|mira|fijate|sabes),? )*(?:(?:sabes que|te cuento que|te digo que),? )?(?:a mi )?(?P<sujeto>me gusta|me gustan"
+                     r"|me encanta|me encantan|no me gusta|no me gustan|odio) (?P<valor>.+)", {}),
     ("quien_soy", r"(?:dime )?(?:como me llamo|sabes como me llamo|cual es mi nombre|quien soy(?: yo)?"
                   r"|como me (?:dices|llamas)|sabes quien soy|te acuerdas de (?:mi nombre|como me llamo))", {}),
     ("hora_formato", r"(?:(?:dime|dame|di|ponme|pon|ponla|usa|cambia)(?: la hora)?(?: a)? )?(?:en )?(?:el )?formato"
@@ -163,7 +187,7 @@ _PATRONES = [
     ("abrir_web", r"(?:abre|abreme|entra en|entra a|ve a|llevame a)(?: la pagina(?: de)?| la web(?: de)?)? (?P<sitio>youtube|gmail|github"
                   r"|facebook|whatsapp(?: web)?|linkedin|google drive|drive|stack ?overflow|instagram|twitter|chatgpt"
                   r"|[\w-]+\.(?:com|org|net|es|cu|io|dev|app)\S*)", {}),
-    ("ciudad_ajuste", r"(?:vivo en|mi ciudad es|para el tiempo usa|usa la ciudad de) (?P<ciudad>.+)", {}),
+    ("ciudad_ajuste", r"(?:(?:yo )?vivo en|mi ciudad es|para el tiempo usa|usa la ciudad de) (?P<ciudad>.+)", {}),
     ("clima", r"(?:que|como) (?:tiempo|clima) (?:hace|hara|va a hacer|tendremos|hay)(?: (?:en|por) (?P<ciudad>.+?))?"
               r"(?: (?P<cuando>hoy|manana|pasado manana|esta semana|ahora))?", {}),
     ("clima", r"(?:va a llover|llovera|cuantos grados hace|que temperatura hace|que temperatura hay|como esta el (?:tiempo|clima)"
@@ -527,6 +551,12 @@ EJEMPLOS = {
     "papelera": ["borra el archivo viejo", "elimina ese documento", "manda eso a la papelera"],
     "recordatorio": ["recuerdame llamar en diez minutos", "avisame a las cinco", "ponme una alarma"],
     "recordatorios": ["que recordatorios tengo", "que tengo que hacer", "mis recordatorios"],
+    "conversacion": ["de que estabamos hablando", "que te dije antes", "que hablamos ayer",
+                     "te acuerdas de lo que te dije", "de que hablamos esta manana", "que te pregunte hace un rato"],
+    "perfil_preguntar": ["cual es mi color favorito", "donde vivo", "que me gusta", "como se llama mi perro",
+                         "te acuerdas de mi cumpleanos", "que sabes de mi"],
+    "perfil_decir": ["mi color favorito es el azul", "vivo en madrid", "me gusta el cafe", "mi perro se llama toby",
+                     "trabajo en motorflash", "mis hermanos son dos"],
     "recordar": ["recuerda que mi coche es rojo", "anota que la clave esta en la libreta"],
     "consultar": ["que sabes sobre mi coche", "que recuerdas de la reunion"],
     "pendientes": ["que hay pendiente", "que esta esperando mi aprobacion", "tienes algo pendiente"],

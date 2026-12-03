@@ -59,10 +59,12 @@ ARIS le llame «Señor»). Al empezar, dile en una línea dónde lo dejaste (sec
 
 ## Informes (obligatorio tras cada tarea)
 
-- PDF, en español llano, en **`/home/rocko/Desktop/Informes ARIS/AAAA-MM-DD/`** (una carpeta por día);
-  los del estudio horario en **`…/AAAA-MM-DD/estudio/`**.
-- Fuente en Markdown en `A.R.I.S/informes/` (y `informes/estudio/`), PDF con
-  `python3 informes/a_pdf.py <md> <pdf>`; revisa una página con `pdftoppm` antes de entregarlo.
+- **Todo lo de los informes va FUERA de ARIS** (Fabián, 3 dic): `/media/rocko/ARIS/Informes ARIS/`. **Nunca** escribas
+  informes dentro de `A.R.I.S/`. PDF en `Informes ARIS/AAAA-MM-DD/` (una carpeta por día), su fuente Markdown en
+  `Informes ARIS/AAAA-MM-DD/fuentes/`; los del estudio horario en `…/AAAA-MM-DD/estudio/` (fuente en `estudio/fuentes/`).
+  El plan y el historial del estudio, en `Informes ARIS/estudio/` (`plan.md`, `historial.jsonl`).
+- PDF con `python3 informes/a_pdf.py <md> <pdf>` (los programas sí viven en ARIS: `informes/*.py`);
+  revisa una página con `pdftoppm` antes de entregarlo.
 - Contenido: qué pidió, qué hiciste y por qué, qué arreglaste, cómo lo mediste (números honestos), errores
   tuyos, qué cambió de verdad, qué queda y archivos tocados.
 - Numeración del día: «AAAA-MM-DD - NN - tema.pdf»; estudio: «Estudio NN - fecha hora - tema.pdf».
@@ -79,7 +81,7 @@ hora, minuto 17) y díselo a Fabián.
 
 - Núcleo Python en `core/aris/` (gramática `intenciones.py`, cerebro neuronal `cerebro.py` + `red.py`,
   habilidades en `habilidades/*.py`, cada una con `@habilidad`). Ventana C# en `ui/` (binario `./ARIS`).
-- Abrir ARIS: `cd /media/rocko/NAILY/A.R.I.S && setsid nohup ./ARIS > /dev/null 2>&1 < /dev/null &`
+- Abrir ARIS: `cd /media/rocko/ARIS/A.R.I.S && setsid nohup ./ARIS > /dev/null 2>&1 < /dev/null &`
   (socket `/run/user/1000/aris.sock`, registro `datos/usuario/nucleo.log`).
 - **Carga en caliente (2 dic):** NO cierres ARIS tras cambiar código. El núcleo vigila sus `.py` (`recarga.py`) y,
   cuando está libre, comprueba que el código nuevo importa y se reinicia solo (mismo PID); la ventana se reconecta
@@ -120,10 +122,27 @@ hora, minuto 17) y díselo a Fabián.
   las guardadas (proyectos, libros, guion) se arreglan solas con `config.reubicar()` si el disco cambia de nombre o
   de PC; los proyectos se buscan en la misma unidad (`config.UNIDAD`). **No instales nada fuera de la carpeta** ni
   crees enlaces a fuera. Acceso del menú: `./crear-acceso.sh`. Windows: aún no (ver informe 06).
-- El disco NAILY es NTFS (permisos no; SQLite en WAL con `synchronous=NORMAL`). Se va la luz a veces: tras un corte,
+- **Desde el 3 dic ARIS vive en la partición `ARIS`** (`/media/rocko/ARIS`, ext4 en el disco interno `sda2`, montada
+  sola al arrancar por `/etc/fstab`). Antes estaba en NAILY (NTFS). Proyectos y cosas del trabajo de Fabián también van en
+  esta partición (para no llenar `/` ni `/home`); todo lo de ARIS, dentro de `A.R.I.S/`. SQLite en WAL con
+  `synchronous=NORMAL`. Se va la luz a veces: tras un corte,
   comprueba `datos/usuario/aris.db` (`PRAGMA integrity_check`) y los `.npz`; pregunta antes de trabajos de más de 2 min.
 
 ## Estado (actualízalo al terminar cada tarea; lo pasado está en los informes)
+
+**3 dic 2026, ~08:55 (rama `memoria-conversacion`).** Fabián pidió arreglar «no recuerda nada después de 2 mensajes».
+Diagnóstico hablándole: la base de datos estaba sana y guardaba todo (`episodios`), pero **nadie leía la conversación**:
+el contexto vivía solo en la RAM (un único «tema/última orden»), se perdía en cada recarga en caliente, y lo que Fabián
+contaba de sí mismo sin decir «recuerda» no se guardaba. Arreglado: índice FTS5 de la conversación
+(`episodios_fts`), tabla `perfil` («mi perro se llama…», «trabajo en…», «me gusta…»), contexto guardado en `ajustes`
+tras cada turno y recuperado al arrancar, habilidades `conversacion` («de qué hablábamos», «qué hablamos ayer»),
+`perfil_decir`, `perfil_preguntar` y respaldo `_sobre_ti` en `nucleo.py` (pregunta con «mi/yo» + palabra del perfil →
+responde del perfil). Al contar lo de Fabián: **coherente o nada** (`contar_turno`: con sus palabras si lo entendió,
+o cita literal «…»; `texto.a_tu` para pasar a «tu/ti»; nunca cambiar pronombres a ciegas). Probado hablándole
+(`informes/estudio/memoria-*.txt`). Micrófono: estaba **silenciado** en PipeWire y luego saturado (ganancia +30 dB y
+boost +36 dB); quedó sin silencio, boost 0 y captura 80 %. Falta que Fabián lo pruebe hablando.
+**Fabián habla con ARIS a la vez que tú:** sus frases salen en la conversación (p. ej. «Yo vivo en Cuba, Provincia -
+Municipio Camaguey»). No borres ni toques lo suyo; los datos inventados de tus pruebas, sí, al terminar.
 
 **2 dic 2026, ~18:25.** Informes 01–09 hechos (faltan los de refinar y redactor). Última nota (17:48): 97,8 % fijo
 / 86 % nuevas; objetivo 98 % en los dos. Hecho hoy por la tarde: `refinar.py` (descartar basura) y base de hechos +
@@ -131,8 +150,9 @@ redactor. **Probado hablándole:** «por qué las tuplas pueden ser claves de di
 claves de diccionario porque son inmutables.»; «qué es una lista» → «Una lista es una secuencia. Es mutable.»; «por qué
 las listas son mutables» → redactada. **Falla:** la red de intenciones manda «explícame la diferencia entre una lista y
 una tupla» y «qué es una tupla» a video_guion, así que el redactor no llega a verlas (tarea 3 de «Para Claude»).
-Copias viejas fuera de la carpeta, guardadas hasta que Fabián diga «bórralas»: `~/.local/share/aris`,
-`~/.cache/huggingface`, `~/.local/share/uv`, `~/ARIS-Biblioteca` (~7 GB).
+Copias viejas fuera de la carpeta: el 3 dic Fabián pidió borrar Chatterbox, LibreTranslate y Argos (se borraron
+`~/.cache/huggingface` y `~/.local/share/aris/shorts/voz-venv`; ARIS conserva su voz clonada en `datos/huggingface`).
+Quedan `~/.local/share/aris` (~2 GB) y `~/.local/share/uv`, hasta que Fabián diga «bórralas».
 
 **Siguiente:** la lista «Para Claude» del final de `tareas-diarias.md` (manda sobre la de abajo, que es la vieja).
 
