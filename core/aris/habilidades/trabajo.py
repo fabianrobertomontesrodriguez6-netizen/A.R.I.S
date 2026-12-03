@@ -60,6 +60,8 @@ def encontrar(ctx, texto, carpeta=None):
         if r and os.path.exists(r):
             return r
         raise ErrorHabilidad("¿Qué archivo? No tengo ninguno a mano.")
+    if t.startswith(("/", "~")) and os.path.isfile(os.path.expanduser(t)):
+        return os.path.expanduser(t)            # una ruta entera, aunque tenga espacios (la opción B de un plan)
     directo = os.path.expanduser(re.sub(r"\s.*", "", t)) if t.startswith(("/", "~")) else None
     if directo and os.path.isfile(directo):
         return directo
@@ -82,6 +84,10 @@ def encontrar(ctx, texto, carpeta=None):
             mejor = hallados[0]
             empatados = [h for h in hallados if h[0] >= mejor[0] - 0.02]
             if len(empatados) == 1 or mejor[0] >= 0.99:
+                ctx.eleccion = os.path.basename(mejor[1])
+                otro = next((r for _, r in hallados[1:] if r != mejor[1] and os.path.isfile(r)), None)
+                if otro:                        # la opción B del plan: el segundo archivo más parecido
+                    ctx.alternativa = {"ruta": otro, "nombre": os.path.basename(otro)}
                 if donde and not _dentro(mejor[1], donde):
                     ctx.aviso_lugar = f"En {donde} no estaba; lo encontré en {os.path.dirname(mejor[1])}."
                 return mejor[1]
@@ -97,6 +103,10 @@ def encontrar(ctx, texto, carpeta=None):
 @habilidad("abrir_archivo", "abrir un archivo o documento", "abre el documento fundamentos que está en descargas",
            requiere=True)
 def abrir_archivo(ctx, que, completa=False):
+    from .equipo import lanzar_ficha
+    ficha = lanzar_ficha(ctx, que)
+    if ficha:
+        return ficha
     try:
         ruta = encontrar(ctx, que)
     except ErrorHabilidad:

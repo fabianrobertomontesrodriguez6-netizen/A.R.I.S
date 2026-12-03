@@ -153,6 +153,8 @@ class Servidor:
             self.decir(texto, re=m["id"])
         elif tipo == "estado":
             self.difundir(m, excepto=escritor)      # p. ej. aris-audio avisa a la interfaz de que escucha
+        elif tipo == "pedir_contexto":              # la ventana se acaba de conectar: dónde estoy mirando
+            escritor.write(codificar(crear("contexto", ORIGEN, self.nucleo.contexto_ui(), re=m["id"])))
         else:
             escritor.write(codificar(crear(
                 "error", ORIGEN, {"texto": f"el núcleo no atiende mensajes '{tipo}'"}, re=m["id"])))

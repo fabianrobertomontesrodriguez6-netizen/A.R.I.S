@@ -17,6 +17,9 @@ TIPOS = {
     "accion_root",           # core -> root       {"accion", "parametros"}
     "resultado",             # root -> core       {"ok", "salida"}
     "error",                 # cualquiera         {"texto"}
+    "contexto",              # core -> ui         {"carpeta", "archivo", "tema", "pista"}: dónde está mirando ARIS
+    "plan",                  # core -> ui         {"frase", "hecho": a|b, "a": [pasos], "b": [pasos] | None}
+    "pedir_contexto",        # ui -> core         {}: la ventana se acaba de conectar
 }
 
 

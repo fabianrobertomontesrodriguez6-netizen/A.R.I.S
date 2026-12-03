@@ -142,6 +142,12 @@ class Nucleo:
         # lo hago. {"pregunta", "intencion", "params"}. Lo pone la habilidad en ctx.oferta.
         self.oferta = None
         self.habilidad_turno = None
+        # Las dos opciones de un plan (pedido de Fabián, 3 dic): hago la A y la ventana enseña la B. Una habilidad
+        # que elige entre varias cosas (qué programa, qué archivo) deja en `alternativa` la segunda mejor.
+        self.alternativa = None     # {"ruta", "nombre"}: lo que habría elegido en segundo lugar
+        self.eleccion = None        # lo que elegí («Shotcut», «bloque-07.pdf»)
+        self.plan_b = None          # {"frase", "pasos"}: lo que hago si dices «usa la opción B»
+        self._registro_plan = None  # [(paso, intención, texto, ok, elección, alternativa)] mientras hago un plan
         self._recuperar_contexto()
         # Estado de la conversación con los libros.
         self.modo = None            # "libros" | "examen"
@@ -200,7 +206,11 @@ class Nucleo:
             self._revisar_lo_anterior(t)
             oferta, self.oferta, self.habilidad_turno, self._fallo_turno = self.oferta, None, None, False
             reintento, self.reintento = getattr(self, "reintento", None), None
-            respuesta = self._contestar_oferta(t, oferta)
+            self.alternativa = self.eleccion = None
+            self._plan_emitido = False
+            respuesta = self._usar_plan_b(t)
+            if respuesta is None:
+                respuesta = self._contestar_oferta(t, oferta)
             if respuesta is None:
                 respuesta = self._planificar(t)       # varias cosas en una frase, o «está en tal carpeta»
             aclarado = self._aclaracion(t) if respuesta is None and reintento else None
@@ -214,7 +224,12 @@ class Nucleo:
             self.memoria.episodio("aris", str(respuesta))
             if respuesta:
                 self.ultima_respuesta = respuesta
+            if not self._plan_emitido and self.alternativa and self.habilidad_turno in self._CON_ARCHIVO:
+                # una sola orden, pero con otra opción (otro editor, otro archivo parecido): también la enseño
+                self._emitir_plan(t, [(t, self.habilidad_turno, str(respuesta), not self._fallo_turno,
+                                       self.eleccion, self.alternativa)])
             self._guardar_contexto()
+            self.emitir("contexto", self.contexto_ui())
             return respuesta
 
     # Órdenes que hacen algo grande (un video, un entrenamiento, un documento, un proyecto): solo si las pides con sus
@@ -271,6 +286,7 @@ class Nucleo:
                 self.plan_fallido = t             # «está en tal carpeta» justo después: lo repito ahí
             return None
         hechos, repetido = [], False
+        self._registro_plan = []
         for p in pasos:
             m = self._DONDE.match(p)
             if m:
@@ -305,7 +321,75 @@ class Nucleo:
         if not repetido and (any(not ok for _, _, ok in hechos) or
                              any((interpretar(p) or ("",))[0] in self._CON_ARCHIVO for p in pasos)):
             self.plan_fallido = t                 # si me dices dónde está o lo corriges, lo repito
+        registro, self._registro_plan = self._registro_plan, None
+        if registro:
+            self._emitir_plan(t, registro)
         return self._informe(hechos)
+
+    # --- las dos opciones de un plan (la ventana las enseña a la izquierda) ------------------------------------
+    # Cómo se pide cada paso de la opción B a partir de la ruta alternativa (programa .desktop o archivo).
+    _VERBO_B = {"abrir": "abre", "abrir_archivo": "abre", "documento_leer": "léeme",
+                "biblioteca_copiar": "copia a tu biblioteca"}
+    _USAR_B = re.compile(r"^(?:(?:vale|ok|mejor|no)\s*,?\s+)?(?:usa|haz|hazlo con|prefiero|quiero|elijo|pon)?\s*"
+                         r"(?:la\s+)?(?:opcion|alternativa|otra opcion)\s*b?$|^(?:usa|haz|elijo|prefiero)\s+la\s+b$")
+
+    @staticmethod
+    def _resumen(texto, largo=90):
+        linea = str(texto or "").strip().split("\n")[0]
+        return linea if len(linea) <= largo else linea[:largo - 1] + "…"
+
+    def _emitir_plan(self, frase, registro, hecho="a", b_previa=None):
+        """Mando a la ventana lo que hice (A) y lo que habría hecho con la segunda mejor elección (B)."""
+        a = [{"paso": p, "hace": self._resumen(r), "eleccion": e, "ok": ok} for p, _, r, ok, e, _ in registro]
+        pasos_b, b, cambia = [], [], False
+        for p, intencion, r, ok, e, alt in registro:
+            verbo = self._VERBO_B.get(intencion or "")
+            if alt and verbo:
+                cambia = True
+                pasos_b.append(f"{verbo} {alt['ruta']}")
+                b.append({"paso": pasos_b[-1], "hace": f"{alt['nombre']} en vez de {e}" if e else alt["nombre"],
+                          "eleccion": alt["nombre"], "cambia": True})
+            else:
+                pasos_b.append(p)
+                b.append({"paso": p, "hace": "igual que en A", "eleccion": e, "cambia": False})
+        if b_previa:                                 # acabo de hacer la B: la otra opción es volver a la A
+            pasos_b, b, cambia = b_previa, [{"paso": x, "hace": x, "eleccion": None, "cambia": True}
+                                            for x in b_previa], True
+        self.plan_b = {"frase": frase, "pasos": pasos_b} if cambia else None
+        self._plan_emitido = True
+        self.emitir("plan", {"frase": frase, "hecho": hecho, "a": a, "b": b if cambia else None})
+
+    def _usar_plan_b(self, t):
+        """«usa la opción B» (o el botón de la ventana): rehago el plan con la otra elección."""
+        if not self._USAR_B.match(clave(t)):
+            return None
+        plan = self.plan_b
+        if not plan:
+            return "No tengo ninguna opción B ahora mismo."
+        self._registro_plan = []
+        try:
+            hechos = self._pasos(list(plan["pasos"]))
+        finally:
+            registro, self._registro_plan = self._registro_plan, None
+        from .planificador import partir
+        self._emitir_plan(plan["frase"], registro or [], hecho="b", b_previa=partir(plan["frase"]))
+        return self._informe(hechos)
+
+    def contexto_ui(self):
+        """Dónde estoy mirando, para la ventana: la carpeta de trabajo, el archivo a mano y de qué hablamos."""
+        objeto = getattr(self, "objeto", None) or {}
+        archivo = objeto.get("ruta") if isinstance(objeto, dict) else None
+        carpeta = None
+        try:
+            carpeta = self.memoria.ajuste("carpeta_trabajo")
+        except Exception:
+            pass
+        if archivo:
+            import os
+            carpeta = archivo if os.path.isdir(archivo) else os.path.dirname(archivo)
+        return {"carpeta": carpeta or getattr(self, "pista_carpeta", None) or self.raiz_busqueda,
+                "archivo": archivo, "tema": str(self.tema_actual or "") or None,
+                "pista": getattr(self, "pista_carpeta", None)}
 
     def _ya_hecho(self, p, hechos):
         i = interpretar(p)
@@ -335,6 +419,7 @@ class Nucleo:
                 continue
             self.oferta = None                    # solo vale la oferta del último paso
             self._fallo_turno, self._no_entendido = False, False
+            self.alternativa = self.eleccion = None
             i = interpretar(p) or interpretar(corregir(p))
             if i:
                 r = self._hacer(i[0], i[1], p, 1)
@@ -346,6 +431,8 @@ class Nucleo:
                 r = f"Este paso no lo sé hacer todavía: «{p}»."
             fallo = fallo or not ok
             salida.append((p, str(r), ok))
+            if self._registro_plan is not None:
+                self._registro_plan.append((p, i[0] if i else None, str(r), ok, self.eleccion, self.alternativa))
         return salida
 
     def _informe(self, hechos):
@@ -406,7 +493,7 @@ class Nucleo:
     # ventana) lo borraba y ARIS olvidaba de qué hablábamos. Ahora se guarda en la base de datos tras cada turno.
     # plan_fallido / pista_carpeta / objeto: «está en tal carpeta, haz lo que te pedí» y «ábrelo» tras reiniciarme.
     _CONTEXTO = ("tema_actual", "ultima_intencion", "ultima_orden", "plan_fallido", "pista_carpeta", "objeto",
-                 "ultimo_libro")
+                 "ultimo_libro", "plan_b")
 
     def _guardar_contexto(self):
         if self.memoria.ruta == ":memory:":

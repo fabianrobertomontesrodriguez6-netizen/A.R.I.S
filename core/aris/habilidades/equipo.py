@@ -151,9 +151,45 @@ def _por_lo_que_hace(ctx, objetivo):
     elegida = apps[0]
     ctx.sistema.lanzar(["gio", "launch", elegida["ruta"]])
     ctx.ultimo_abierto = elegida["nombre"]
+    ctx.eleccion = elegida["nombre"]
+    if len(apps) > 1:                            # la opción B del plan: el segundo que hace lo mismo
+        ctx.alternativa = {"ruta": apps[1]["ruta"], "nombre": apps[1]["nombre"]}
     otros = [a["nombre"] for a in apps[1:4]]
     extra = f" También tienes {', '.join(otros[:-1]) + ' y ' + otros[-1] if len(otros) > 1 else otros[0]}." if otros else ""
     return Respuesta(f"Abriendo {elegida['nombre']} ({papel}).{extra}", voz=f"Abriendo {elegida['nombre']}.")
+
+
+def _otra_del_papel(ctx, objetivo, lanzado):
+    """«el editor de código» tiene un atajo fijo (code): la opción B del plan es otro programa que hace lo mismo."""
+    from .. import aplicaciones
+    if not hasattr(ctx.sistema, "aplicaciones") or type(ctx.sistema).__module__ != "aris.sistema":
+        return
+    try:
+        hallado = aplicaciones.por_lo_que_hace(objetivo)
+    except Exception:
+        return
+    if not hallado or not hallado[1]:
+        return
+    base = os.path.basename(lanzado).lower().removesuffix(".desktop")
+    propia = next((f for f in hallado[1] if f["ruta"] == lanzado or base in (f.get("clase") or "") or
+                   base == os.path.basename(f["ruta"]).lower().removesuffix(".desktop").split(".")[-1]), None)
+    ctx.eleccion = propia["nombre"] if propia else base
+    otra = next((f for f in hallado[1] if f is not propia), None)
+    if otra:
+        ctx.alternativa = {"ruta": otra["ruta"], "nombre": otra["nombre"]}
+
+
+def lanzar_ficha(ctx, objetivo):
+    """«abre /usr/share/applications/org.kde.kate.desktop»: la opción B de un plan apunta al programa por su ficha."""
+    ruta = os.path.expanduser(str(objetivo or "").strip())
+    if not (ruta.endswith(".desktop") and os.path.isfile(ruta)):
+        return None
+    from .. import aplicaciones
+    nombre = next((f["nombre"] for f in aplicaciones.fichas() if f["ruta"] == ruta),
+                  os.path.basename(ruta)[:-8])
+    ctx.sistema.lanzar(["gio", "launch", ruta])
+    ctx.ultimo_abierto = ctx.eleccion = nombre
+    return f"Abriendo {nombre}."
 
 
 _ES_DOCUMENTO = re.compile(r"(?i)\b(?:documento|(?<!de )archivo|fichero|(?<!de )pdf|libro|que esta en|que está en|esta en|está en)\b"
@@ -164,6 +200,9 @@ _ES_DOCUMENTO = re.compile(r"(?i)\b(?:documento|(?<!de )archivo|fichero|(?<!de )
            accion=True)
 def abrir(ctx, objetivo):
     from .trabajo import abrir_archivo
+    ficha = lanzar_ficha(ctx, objetivo)
+    if ficha:
+        return ficha
     if _ES_DOCUMENTO.search(objetivo) and not os.path.isdir(os.path.expanduser(objetivo.strip())):
         return abrir_archivo(ctx, objetivo)      # «abre el documento X que está en descargas»: por parecido
     papel = por_su_papel(ctx, objetivo)
@@ -171,6 +210,7 @@ def abrir(ctx, objetivo):
         orden, nombre = papel
         ctx.sistema.lanzar(orden)
         ctx.ultimo_abierto = nombre
+        _otra_del_papel(ctx, objetivo, orden[2] if orden[0] == "gio" else orden[0])
         return f"Abriendo {nombre}."
     ctx.ninguno = None
     tuyo = clave(_ARTICULO.sub("", objetivo).strip()) in _alias(ctx)     # lo que tú me enseñaste manda
@@ -191,6 +231,7 @@ def abrir(ctx, objetivo):
         fijar_carpeta_trabajo(ctx, alias[-1])
     if alias and ctx.sistema.existe(alias[0]):
         ctx.sistema.lanzar(alias)
+        _otra_del_papel(ctx, objetivo, alias[0])
         return variar(ctx, _ABRIENDO, x=obj)
     if os.path.isabs(ruta) and os.path.exists(ruta):
         ctx.sistema.lanzar(["xdg-open", ruta])
