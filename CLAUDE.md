@@ -134,6 +134,18 @@ hora, minuto 17) y díselo a Fabián.
 
 ## Estado (actualízalo al terminar cada tarea; lo pasado está en los informes)
 
+**3 dic 2026, ~12:10 (rama `interfaz-jarvis`, commits `68cd6de`, `c348f94`; informe 05).** Interfaz nueva estilo
+JARVIS (`ui/Ventana.cs`, `Esfera.cs`, `Hud.cs`, `Monitor.cs`): izquierda sistema (CPU/RAM/GPU por frecuencia/red/
+discos/ARIS), «dónde estoy mirando» (mensaje `contexto`) y plan A/B (mensaje `plan`; «usa la opción B»); centro la
+esfera con partículas; derecha el chat. 29 % de un hilo en reposo. **Recompilar: cierra antes la ventana** (si se
+sobrescribe el binario abierto, el núcleo cae). Accesos del menú y escritorio rehechos (apuntaban a NAILY).
+Solicitud de empleo **por correo** (`habilidades/cartas.py`: carta_crear, correo_direccion, correo_enviar ROJO;
+`correo.enviar` por SMTP; CV en español de ~/Documents). En pruebas, **rechaza siempre** el envío. Arreglados los
+fallos de la conversación de Fabián (tareas, «la de pdf», rutas pegadas, «aris» al final…; ver informe 05).
+Fabián pidió (3 dic, ~11:50) **revisar sus conversaciones mientras habla con ARIS y arreglar lo que falle**: se
+vigila la tabla `episodios` (solo lectura). Examen 11:09: 96,7 % / **80 %** (bajó). Queda la lista de mejoras de
+Fabián (base de hechos, redactar, corregir con Groq, código por piezas…), que va después de la interfaz.
+
 **3 dic 2026, ~08:55 (rama `memoria-conversacion`).** Fabián pidió arreglar «no recuerda nada después de 2 mensajes».
 Diagnóstico hablándole: la base de datos estaba sana y guardaba todo (`episodios`), pero **nadie leía la conversación**:
 el contexto vivía solo en la RAM (un único «tema/última orden»), se perdía en cada recarga en caliente, y lo que Fabián
