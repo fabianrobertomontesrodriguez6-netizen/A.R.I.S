@@ -7,6 +7,7 @@ se repite en el documento. Los libros libres vienen de Wikilibros (CC BY-SA) y s
 import html
 import logging
 import os
+import zipfile
 import re
 import threading
 from collections import Counter
@@ -182,15 +183,42 @@ def resumen(texto, n=5):
     return [f for _, f in mejores]
 
 
+def _hasta(trozos, maximo):
+    """Los trozos de un lector hasta `maximo` caracteres (un libro entero: con el principio basta)."""
+    total = 0
+    for x in trozos:
+        yield x
+        total += len(x[3])
+        if total > maximo:
+            return
+
+
+def _motivo(e):
+    """El porqué de un fallo de lectura, en palabras de Fabián."""
+    t = str(e)
+    if "FileDataError" in type(e).__name__ or "Failed to open" in t or "cannot open broken" in t:
+        return "el archivo está dañado o no es lo que dice su extensión"
+    if "password" in t.lower() or "encrypted" in t.lower():
+        return "está protegido con contraseña"
+    if isinstance(e, (zipfile.BadZipFile, KeyError)):
+        return "el archivo está dañado (no es un documento de Office válido)"
+    return t[:150]
+
+
 @habilidad("documento_resumir", "resumirte un documento (PDF, Word, texto)", "resume el documento informe.docx",
            requiere=True)
 def documento_resumir(ctx, ruta):
     real = resolver_ruta(ctx, ruta)
-    ext = os.path.splitext(real)[1].lower()
-    if ext not in LECTORES:
-        raise ErrorHabilidad("Solo sé resumir PDF, EPUB, Word (.docx), TXT, Markdown y HTML.")
+    from ..biblioteca import lector_para
+    lector, ext = lector_para(real)
+    if not lector:
+        raise ErrorHabilidad(f"No puedo resumir {os.path.basename(real)}: {ext}.")
     partes, capitulos, total = [], [], 0
-    for capitulo, _, _, texto in LECTORES[ext](real):
+    try:
+        leidos = list(_hasta(lector(real), 400_000))
+    except Exception as e:
+        raise ErrorHabilidad(f"No pude leer {os.path.basename(real)}: {_motivo(e)}.") from None
+    for capitulo, _, _, texto in leidos:
         if capitulo and capitulo not in capitulos:
             capitulos.append(capitulo)
         partes.append(texto)

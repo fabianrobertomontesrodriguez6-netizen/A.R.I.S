@@ -203,13 +203,18 @@ def pantalla_completa(ctx, quitar=None):
 
 @habilidad("documento_leer", "leerte un documento en voz alta", "léeme el documento", requiere=True)
 def documento_leer(ctx, que=None):
-    from .documentos import LECTORES
+    from ..biblioteca import lector_para
+    from .documentos import _hasta, _motivo
     ruta = encontrar(ctx, que or "")
-    ext = os.path.splitext(ruta)[1].lower()
-    if ext not in LECTORES:
-        raise ErrorHabilidad("Solo sé leer PDF, EPUB, Word (.docx), TXT, Markdown y HTML.")
+    lector, ext = lector_para(ruta)
+    if not lector:
+        raise ErrorHabilidad(f"No puedo leer {os.path.basename(ruta)}: {ext}.")
+    try:
+        leidos = list(_hasta(lector(ruta), 300_000))
+    except Exception as e:
+        raise ErrorHabilidad(f"No pude leer {os.path.basename(ruta)}: {_motivo(e)}.") from None
     trozos, total = [], 0
-    for _, _, _, texto in LECTORES[ext](ruta):
+    for _, _, _, texto in leidos:
         for p in re.split(r"\n\s*\n", texto):
             p = re.sub(r"\s+", " ", p).strip()
             if len(p.split()) >= 6:
@@ -254,9 +259,10 @@ def siguiente_trozo(ctx, intro=""):
            accion=True)
 def biblioteca_copiar(ctx, que=None):
     ruta = encontrar(ctx, que or "")
-    ext = os.path.splitext(ruta)[1].lower()
-    if ext not in (".pdf", ".epub", ".txt", ".md", ".rst", ".docx", ".html", ".htm"):
-        raise ErrorHabilidad("Solo me aprendo PDF, EPUB, TXT, Markdown, DOCX y HTML.")
+    from ..biblioteca import lector_para
+    lector, motivo = lector_para(ruta)
+    if not lector:
+        raise ErrorHabilidad(f"No puedo aprenderme {os.path.basename(ruta)}: {motivo}.")
     destino_dir = os.path.join(config.BIBLIOTECA, "Documentos")
     os.makedirs(destino_dir, exist_ok=True)
     destino = os.path.join(destino_dir, os.path.basename(ruta))

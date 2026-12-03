@@ -758,9 +758,12 @@ def _preparar_ruta(ctx, ruta):
 def libro_anadir(ctx, ruta):
     b = bib(ctx, con_libros=False)
     real = resolver_ruta(ctx, ruta)
-    if os.path.isdir(real) or os.path.splitext(real)[1].lower() not in (".pdf", ".epub", ".txt", ".md",
-                                                                      ".rst", ".docx", ".html", ".htm"):
-        raise ErrorHabilidad("Solo sé leer PDF, EPUB, TXT, Markdown, DOCX y HTML.")
+    from ..biblioteca import lector_para
+    if os.path.isdir(real):
+        raise ErrorHabilidad("Eso es una carpeta, no un documento.")
+    lector, motivo = lector_para(real)
+    if not lector:
+        raise ErrorHabilidad(f"No puedo aprenderme {os.path.basename(real)}: {motivo}.")
 
     cerrar = seguir_en_fondo(ctx)
 

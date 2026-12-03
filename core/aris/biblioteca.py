@@ -4,6 +4,7 @@ Sin LLM: búsqueda BM25 (FTS5) sobre raíces de palabras, puntuación de frases 
 términos de la pregunta, resúmenes con TextRank y repaso con cajas de Leitner.
 """
 import functools
+import logging
 import html.parser
 import math
 import os
@@ -19,7 +20,10 @@ from collections import Counter
 from . import refinar
 from .texto import clave, plano
 
-FORMATOS = {".pdf", ".epub", ".txt", ".md", ".rst", ".docx", ".html", ".htm"}
+log = logging.getLogger(__name__)
+
+FORMATOS = {".pdf", ".epub", ".txt", ".md", ".rst", ".docx", ".html", ".htm", ".odt", ".doc", ".rtf", ".pptx",
+            ".ppt", ".odp"}
 PALABRAS_FRAGMENTO = 180
 
 ESQUEMA = """
@@ -290,7 +294,7 @@ def _es_titulo(lineas, i):
 
 
 def leer_txt(ruta):
-    with open(ruta, encoding="utf-8", errors="replace") as f:
+    with open(ruta, encoding="utf-8-sig", errors="replace") as f:
         lineas = f.read().split("\n")
     subrayados = {i + 1 for i in range(len(lineas)) if _es_titulo(lineas, i) and
                   not lineas[i].startswith("#")}
@@ -509,8 +513,129 @@ def leer_docx(ruta):
         yield capitulo, None, None, texto
 
 
+def leer_odt(ruta):
+    """LibreOffice Writer (.odt): títulos y párrafos de content.xml, en orden."""
+    t = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
+    with zipfile.ZipFile(ruta) as z:
+        raiz_xml = ET.fromstring(z.read("content.xml"))
+    capitulo = None
+
+    def texto_de(e):
+        partes = []
+        for x in e.iter():
+            if x.tag == t + "tab":
+                partes.append("\t")
+            elif x.tag == t + "line-break":
+                partes.append("\n")
+            elif x.tag == t + "s":
+                partes.append(" " * int(x.get(t + "c", "1")))
+            if x.text and x.tag not in (t + "note-citation",):
+                partes.append(x.text)
+            if x is not e and x.tail:
+                partes.append(x.tail)
+        return "".join(partes).strip()
+    for e in raiz_xml.iter():
+        if e.tag not in (t + "h", t + "p"):
+            continue
+        texto = texto_de(e)
+        if not texto:
+            continue
+        if e.tag == t + "h" and int(e.get(t + "outline-level", "1")) <= 2:
+            capitulo = texto
+        yield capitulo, None, None, texto
+
+
+def leer_con_libreoffice(ruta):
+    """.doc, .rtf, .pptx, .odp…: LibreOffice (si está instalado en el PC) lo pasa a texto y lo leo como .txt."""
+    import shutil
+    import subprocess
+    import tempfile
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if not soffice:
+        raise ValueError("para leer este formato hace falta LibreOffice, y no está instalado")
+    with tempfile.TemporaryDirectory() as tmp:
+        perfil = "file://" + os.path.join(tmp, "perfil")      # perfil aparte: no choca con un LibreOffice abierto
+        filtro = "txt:Text (encoded):UTF8" if not ruta.lower().endswith((".pptx", ".ppt", ".odp")) else "txt"
+        if ruta.lower().endswith((".pptx", ".ppt", ".odp")):
+            subprocess.run([soffice, f"-env:UserInstallation={perfil}", "--headless", "--convert-to", "pdf",
+                            "--outdir", tmp, ruta], capture_output=True, timeout=120)
+            salida = os.path.join(tmp, os.path.splitext(os.path.basename(ruta))[0] + ".pdf")
+            if not os.path.exists(salida):
+                raise ValueError("LibreOffice no pudo convertir el archivo")
+            yield from leer_pdf(salida)
+            return
+        subprocess.run([soffice, f"-env:UserInstallation={perfil}", "--headless", "--convert-to", filtro,
+                        "--outdir", tmp, ruta], capture_output=True, timeout=120)
+        salida = os.path.join(tmp, os.path.splitext(os.path.basename(ruta))[0] + ".txt")
+        if not os.path.exists(salida):
+            raise ValueError("LibreOffice no pudo convertir el archivo")
+        yield from leer_txt(salida)
+
+
 LECTORES = {".pdf": leer_pdf, ".epub": leer_epub, ".txt": leer_txt, ".md": leer_txt,
-            ".rst": leer_txt, ".docx": leer_docx, ".html": leer_html, ".htm": leer_html}
+            ".rst": leer_txt, ".docx": leer_docx, ".html": leer_html, ".htm": leer_html, ".odt": leer_odt,
+            ".doc": leer_con_libreoffice, ".rtf": leer_con_libreoffice, ".pptx": leer_con_libreoffice,
+            ".odp": leer_con_libreoffice, ".ppt": leer_con_libreoffice}
+FORMATOS_TEXTO = "PDF, Word (.docx y .doc), LibreOffice (.odt), EPUB, RTF, presentaciones, TXT, Markdown y HTML"
+
+
+def tipo_real(ruta):
+    """Lo que el archivo es por dentro (no por su nombre): «.pdf», «.docx», «.odt», «.epub», «.html», «.txt» o None.
+    Hay archivos con la extensión cambiada: los «.pdf» que guarda DeepSeek son texto (comandos de git)."""
+    try:
+        with open(ruta, "rb") as f:
+            cabeza = f.read(4096)
+    except OSError:
+        return None
+    if cabeza.startswith(b"%PDF") or b"%PDF-" in cabeza[:1024]:
+        return ".pdf"
+    if cabeza.startswith(b"PK"):
+        try:
+            with zipfile.ZipFile(ruta) as z:
+                nombres = set(z.namelist())
+                if "word/document.xml" in nombres:
+                    return ".docx"
+                if "META-INF/container.xml" in nombres and "mimetype" in nombres and \
+                        z.read("mimetype").startswith(b"application/epub"):
+                    return ".epub"
+                if "content.xml" in nombres:
+                    tipo = z.read("mimetype") if "mimetype" in nombres else b""
+                    return ".odt" if b"opendocument.text" in tipo else ".odp" if b"presentation" in tipo else None
+                if "ppt/presentation.xml" in nombres:
+                    return ".pptx"
+        except (zipfile.BadZipFile, KeyError, OSError):
+            return None
+        return None
+    if cabeza.startswith(b"{\\rtf"):
+        return ".rtf"
+    if cabeza.startswith(b"\xd0\xcf\x11\xe0"):
+        return ".doc"                            # Office 97-2003 (también .ppt/.xls; LibreOffice lo distingue)
+    try:
+        texto = cabeza.decode("utf-8")
+    except UnicodeDecodeError:
+        try:
+            texto = cabeza.decode("latin-1")
+        except UnicodeDecodeError:
+            return None
+    raros = sum(1 for c in texto if ord(c) < 32 and c not in "\n\r\t\f")
+    if raros > len(texto) * 0.02:
+        return None                              # binario de otro tipo (imagen, programa…)
+    return ".html" if re.search(r"(?i)<html|<!doctype html", texto[:1000]) else ".txt"
+
+
+def lector_para(ruta):
+    """(lector, extensión con la que se lee) para `ruta`, o (None, motivo). Manda lo que el archivo es por dentro."""
+    ext = os.path.splitext(ruta)[1].lower()
+    real = tipo_real(ruta)
+    if real and real != ext and not (real == ".txt" and ext in (".md", ".rst")) and \
+            not (real == ".doc" and ext in (".ppt", ".doc")):
+        log.info("biblioteca: %s parece %s por dentro; lo leo así", os.path.basename(ruta), real)
+        ext = real
+    if ext in LECTORES:
+        return LECTORES[ext], ext
+    if real is None and os.path.splitext(ruta)[1]:
+        return None, f"no sé leer archivos {os.path.splitext(ruta)[1]} (sé leer {FORMATOS_TEXTO})"
+    return None, f"no sé leer este archivo (sé leer {FORMATOS_TEXTO})"
 
 
 def titulo_de(ruta):
@@ -708,15 +833,15 @@ class Biblioteca:
         ruta = os.path.abspath(ruta)
         with self._lock, self._db:
             self._db.execute("DELETE FROM meta WHERE clave = ?", ("ignorar:" + ruta,))
-        ext = os.path.splitext(ruta)[1].lower()
-        if ext not in LECTORES:
-            raise ValueError(f"no sé leer archivos {ext or 'sin extensión'}")
+        lector, ext = lector_para(ruta)
+        if not lector:
+            raise ValueError(ext)
         huella = self._huella(ruta)
         previo = self._q("SELECT id, titulo, huella, fragmentos FROM libros WHERE ruta = ?", (ruta,))
         if previo and previo[0]["huella"] == huella:
             return previo[0]["titulo"], previo[0]["fragmentos"], False
         titulo = titulo or (previo[0]["titulo"] if previo else titulo_de(ruta))
-        trozos = list(trocear(LECTORES[ext](ruta)))         # lectura fuera del bloqueo
+        trozos = list(trocear(lector(ruta)))                 # lectura fuera del bloqueo
         filas = [(cap, pag, lin, texto, texto_raices(texto), definiciones_de(texto, ext != ".pdf"))
                  for cap, pag, lin, texto in trozos if texto.strip()]
         with self._lock, self._db:
